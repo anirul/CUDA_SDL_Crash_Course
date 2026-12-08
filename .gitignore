@@ -28,3 +28,8 @@
 *.app
 
 [Bb]uild/**
+
+.vs/
+CMakeUserPresets.json
+results/
+*.ppm

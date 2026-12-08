@@ -1,0 +1,185 @@
+#include "course/cuda_engine.hpp"
+#include <iostream>
+#include <numeric>
+#include <stdexcept>
+
+using namespace course;
+void require(bool ok, const char *message) {
+    if (!ok)
+        throw std::runtime_error(message);
+}
+bool near(float a, float b) {
+    return std::abs(a - b) < 0.0001f;
+}
+void cpu_tests() {
+    require(luminance({255, 0, 0, 255}) == 77, "red luminance");
+    require(luminance({0, 255, 0, 255}) == 149, "green luminance");
+    require(luminance({0, 0, 255, 255}) == 29, "blue luminance");
+    require(escape_iterations(0, 0, 128) == 128, "Mandelbrot interior");
+    require(escape_iterations(2, 0, 128) == 2, "Mandelbrot escape");
+    Params p;
+    p.width = 5;
+    p.height = 5;
+    Image impulse(25);
+    impulse[12] = {255, 255, 255, 255};
+    Image out;
+    Histogram h{};
+    process_cpu(Mode::Blur, impulse, out, h, p);
+    for (int y = 0; y < 5; ++y)
+        for (int x = 0; x < 5; ++x)
+            require(out[y * 5 + x].r == ((x >= 1 && x <= 3 && y >= 1 && y <= 3) ? 28 : 0),
+                    "impulse blur neighborhood");
+    impulse.assign(25, Pixel{});
+    impulse[0] = {255, 255, 255, 255};
+    process_cpu(Mode::Blur, impulse, out, h, p);
+    require(out[0].r == 113 && out[1].r == 57 && out[5].r == 57 && out[6].r == 28,
+            "clamped edge blur");
+    p.width = p.height = 1;
+    Image single{{17, 83, 251, 255}};
+    process_cpu(Mode::Blur, single, out, h, p);
+    require(compare_images(single, out, 0).different_pixels == 0, "one-pixel blur");
+    p.width = 257;
+    p.height = 1;
+    Image constant(257, Pixel{255, 255, 255, 255});
+    process_cpu(Mode::Histogram, constant, out, h, p);
+    require(h[255] == 257 && std::accumulate(h.begin(), h.end(), 0u) == 257, "white histogram");
+    Sphere sphere{{0, 0, 5}, 1, {1, 0, 0}, 0};
+    float t = 0;
+    require(intersect({{0, 0, 0}, {0, 0, 1}}, sphere, .001f, 100, t) && near(t, 4),
+            "nearest sphere root");
+    require(!intersect({{0, 0, 0}, {0, 0, -1}}, sphere, .001f, 100, t), "sphere behind camera");
+    require(!intersect({{0, 0, 0}, {1, 0, 0}}, sphere, .001f, 100, t), "ray miss");
+    Sphere ground{{0, -1001, 3}, 1000, {1, 1, 1}, 0};
+    require(intersect({{0, 1, 3}, {0, -1, 0}}, ground, .001f, 100, t) && near(t, 2),
+            "large sphere precision");
+    require(!intersect({{0, 1, 3}, {0, 0, 0}}, ground, .001f, 100, t), "zero direction rejected");
+    require(intersect({{0, 0, 5}, {0, 0, 1}}, sphere, .001f, 100, t) && near(t, 1),
+            "inside sphere exit");
+    Scene scene{};
+    scene.count = 2;
+    scene.spheres[0] = sphere;
+    scene.spheres[1] = {{0, 0, 3}, 1, {0, 1, 0}, 0};
+    t = 100;
+    require(closest_hit({{0, 0, 0}, {0, 0, 1}}, scene, .001f, t) == 1 && near(t, 2),
+            "closest sphere selection");
+    scene.count = 1;
+    scene.spheres[0] = sphere;
+    require(blocked({0, 0, 0}, {0, 1, 0}, {0, 0, 10}, scene), "occluder before light");
+    require(!blocked({0, 0, 0}, {0, 1, 0}, {0, 0, 2}, scene), "occluder beyond light");
+    p.width = 3;
+    p.height = 3;
+    p.pitch = p.yaw = 0;
+    auto ray = camera_ray(1, 1, p);
+    require(near(ray.direction.x, 0) && near(ray.direction.y, 0) && near(ray.direction.z, 1),
+            "camera center ray");
+    p.width = 0;
+    bool rejected = false;
+    try {
+        validate_params(p);
+    } catch (const std::invalid_argument &) {
+        rejected = true;
+    }
+    require(rejected, "invalid dimensions rejected");
+}
+void gpu_tests() {
+    CudaEngine gpu;
+    for (int n : {1, 257, 1048579}) {
+        std::vector<float> a(n), b(n), out;
+        for (int i = 0; i < n; ++i) {
+            a[i] = float(i % 127);
+            b[i] = float(i % 31) * .25f;
+        }
+        gpu.add(a, b, out);
+        for (int i = 0; i < n; ++i)
+            require(out[i] == a[i] + b[i], "CUDA addition including tail");
+    }
+    for (auto size : {std::pair<int, int>{1, 1}, {17, 19}, {321, 181}}) {
+        Params p;
+        p.width = size.first;
+        p.height = size.second;
+        auto input = make_pattern(p.width, p.height);
+        for (Mode mode :
+             {Mode::Mandelbrot, Mode::Grayscale, Mode::Blur, Mode::Histogram, Mode::Raytracer}) {
+            for (int variant = 0; variant < (mode == Mode::Raytracer   ? 4
+                                             : mode == Mode::Histogram ? 2
+                                                                       : 1);
+                 ++variant) {
+                p.stage = static_cast<Stage>(variant);
+                p.partial_histogram = variant != 0;
+                Image actual, expected;
+                Histogram h{}, e{};
+                process_cpu(mode, input, expected, e, p);
+                gpu.process(mode, input, actual, h, p);
+                auto comparison = compare_images(actual, expected, mode == Mode::Raytracer ? 1 : 0);
+                if (comparison.different_pixels)
+                    std::cerr << mode_name(mode) << " " << p.width << "x" << p.height << " error "
+                              << comparison.max_error << " pixels " << comparison.different_pixels
+                              << '\n';
+                require(comparison.different_pixels == 0, "CUDA/CPU image comparison");
+                if (mode == Mode::Histogram)
+                    require(h == e, "all 256 histogram bins");
+            }
+        }
+        for (int value : {0, 255, 83})
+            for (bool partial : {false, true}) {
+                input.assign(input.size(), Pixel{static_cast<std::uint8_t>(value),
+                                                 static_cast<std::uint8_t>(value),
+                                                 static_cast<std::uint8_t>(value), 255});
+                p.partial_histogram = partial;
+                Image out;
+                Histogram h{};
+                gpu.process(Mode::Histogram, input, out, h, p);
+                require(h[value] == input.size() &&
+                            std::accumulate(h.begin(), h.end(), 0ull) == input.size(),
+                        "histogram contention and reset");
+            }
+        unsigned int seed = 1234;
+        for (auto &pixel : input) {
+            seed = 1664525u * seed + 1013904223u;
+            pixel = {static_cast<std::uint8_t>(seed), static_cast<std::uint8_t>(seed >> 8),
+                     static_cast<std::uint8_t>(seed >> 16), 255};
+        }
+        for (bool partial : {false, true}) {
+            p.partial_histogram = partial;
+            Image a, b;
+            Histogram h{}, e{};
+            process_cpu(Mode::Histogram, input, a, e, p);
+            gpu.process(Mode::Histogram, input, b, h, p);
+            require(h == e, "random histogram exact bins");
+        }
+    }
+    Params p;
+    p.width = 127;
+    p.height = 73;
+    p.spheres = 32;
+    for (int bounces : {0, 1, 4}) {
+        p.bounces = bounces;
+        Image input, a, b;
+        Histogram h{}, e{};
+        process_cpu(Mode::Raytracer, input, a, e, p);
+        gpu.process(Mode::Raytracer, input, b, h, p);
+        require(compare_images(a, b, 1).different_pixels == 0,
+                "reflection bounce caps and larger scene");
+    }
+}
+int main(int argc, char **argv) {
+    try {
+        if (argc != 2)
+            throw std::runtime_error("Use --cpu or --cuda");
+        if (std::string(argv[1]) == "--cuda") {
+            if (!CudaEngine::available()) {
+                std::cout << "SKIP: no CUDA device\n";
+                return 77;
+            }
+            gpu_tests();
+        } else if (std::string(argv[1]) == "--cpu")
+            cpu_tests();
+        else
+            throw std::runtime_error("Unknown test selection");
+        std::cout << "PASS: " << argv[1] << " correctness tests\n";
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << "FAIL: " << e.what() << '\n';
+        return 1;
+    }
+}

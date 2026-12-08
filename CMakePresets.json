@@ -1,61 +1,19 @@
 {
-    "version": 3,
-    "cmakeMinimumRequired": {
-        "major": 3,
-        "minor": 21,
-        "patch": 0
-    },
-    "configurePresets": [
-        {
-            "name": "linux-release",
-            "displayName": "Linux Release (Ninja + VCPKG)",
-            "generator": "Ninja",
-            "binaryDir": "${sourceDir}/build/linux-release",
-            "cacheVariables": {
-                "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/external/vcpkg/scripts/buildsystems/vcpkg.cmake",
-                "CMAKE_BUILD_TYPE": "Release"
-            }
-        },
-        {
-            "name": "linux-debug",
-            "displayName": "Linux Debug (Ninja + VCPKG)",
-            "generator": "Ninja",
-            "binaryDir": "${sourceDir}/build/linux-debug",
-            "cacheVariables": {
-                "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/external/vcpkg/scripts/buildsystems/vcpkg.cmake",
-                "CMAKE_BUILD_TYPE": "Debug"
-            }
-        },
-        {
-            "name": "windows",
-            "displayName": "Windows (VS2022 + VCPKG)",
-            "generator": "Visual Studio 17 2022",
-            "binaryDir": "${sourceDir}/build/windows",
-            "cacheVariables": {
-                "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/external/vcpkg/scripts/buildsystems/vcpkg.cmake",
-                "CMAKE_GENERATOR_TOOLSET": "v143",
-                "CMAKE_GENERATOR_PLATFORM": "x64"
-            }
-        }
-    ],
-    "buildPresets": [
-        {
-            "name": "linux-debug",
-            "configurePreset": "linux-debug"
-        },
-        {
-            "name": "linux-release",
-            "configurePreset": "linux-release"
-        },
-        {
-            "name": "windows-debug",
-            "configurePreset": "windows",
-            "configuration": "Debug"
-        },
-        {
-            "name": "windows-release",
-            "configurePreset": "windows",
-            "configuration": "Release"
-        }
-    ]
+  "version": 3,
+  "cmakeMinimumRequired": {"major": 3, "minor": 24, "patch": 0},
+  "configurePresets": [
+    {"name": "windows", "displayName": "Windows CUDA + SDL3", "generator": "Visual Studio 17 2022", "architecture": "x64", "binaryDir": "${sourceDir}/build/windows", "cacheVariables": {"CMAKE_CUDA_ARCHITECTURES": "native"}},
+    {"name": "linux-release", "displayName": "Linux CUDA + SDL3", "generator": "Ninja", "binaryDir": "${sourceDir}/build/linux-release", "cacheVariables": {"CMAKE_BUILD_TYPE": "Release", "CMAKE_CUDA_ARCHITECTURES": "native"}},
+    {"name": "cpu-only", "displayName": "CPU reference tests without CUDA or SDL", "generator": "Ninja", "binaryDir": "${sourceDir}/build/cpu-only", "cacheVariables": {"CMAKE_BUILD_TYPE": "Release", "COURSE_ENABLE_CUDA": "OFF", "COURSE_ENABLE_SDL": "OFF"}}
+  ],
+  "buildPresets": [
+    {"name": "windows-release", "configurePreset": "windows", "configuration": "Release"},
+    {"name": "linux-release", "configurePreset": "linux-release"},
+    {"name": "cpu-only", "configurePreset": "cpu-only"}
+  ],
+  "testPresets": [
+    {"name": "windows-release", "configurePreset": "windows", "configuration": "Release", "output": {"outputOnFailure": true}},
+    {"name": "linux-release", "configurePreset": "linux-release", "output": {"outputOnFailure": true}},
+    {"name": "cpu-only", "configurePreset": "cpu-only", "output": {"outputOnFailure": true}}
+  ]
 }

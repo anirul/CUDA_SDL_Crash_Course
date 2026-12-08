@@ -1,0 +1,32 @@
+# Validation record
+
+Validated locally on 8 December 2026, Windows, Visual Studio 2022 (MSVC 19.44), CUDA Toolkit 12.6, SDL 3.4.22, NVIDIA GeForce RTX 2070 SUPER (compute capability 7.5, 40 SMs).
+
+- Release configure/build: passed.
+- CTest CPU correctness, CUDA correctness and invalid CLI input: 3/3 passed, no GPU skips.
+- NVIDIA Compute Sanitizer memcheck: zero errors.
+- NVIDIA Compute Sanitizer racecheck: zero hazards, errors or warnings.
+- Every reference mode: validated before and after 30 benchmark trials.
+- All six unfinished student modes: correctly rejected by validation with exit code 2.
+- Live Logitech BRIO capture: grayscale, blur and partial histogram matched the CPU on acquired frames; no camera images were saved.
+- Native SDL viewer: inspected ray-traced shadows/reflections and the filter before/after view; keyboard mode switching worked.
+
+Automated test coverage includes odd lengths and image dimensions, deterministic expected pixel values, concentrated/random histograms and per-frame reset, ray misses/inside hits/nearest hits, blockers before and beyond the light, all rendering stages and several bounce caps. See `tests/tests.cpp` for the precise cases.
+
+## Example measurements, not performance guarantees
+
+Release, five warm-ups, 30 trials, generated input. Other desktop applications were running; these are smoke-test measurements, not controlled hardware comparisons. Device work excludes transfers; operation includes transfers and synchronization, excluding allocation and display.
+
+| Workload | Settings | Median device work | Median operation |
+| --- | --- | --- | --- |
+| CUDA addition | 1,048,579 floats | 0.071 ms | 2.389 ms |
+| CUDA Mandelbrot | 640×360, 128 iterations | 0.058 ms | 0.286 ms |
+| CUDA blur | 640×360, 3×3 | 0.050 ms | 0.460 ms |
+| CUDA histogram, global | 640×360 | 0.102 ms | 0.329 ms |
+| CUDA histogram, partial | 640×360 | 0.050 ms | 0.299 ms |
+| CUDA ray tracer | 640×360, 4 spheres, 2 reflection bounces | 0.600 ms | 0.835 ms |
+| CUDA ray tracer | 1280×720, 16 spheres, 2 reflection bounces | 8.604 ms | 9.309 ms |
+
+The two ray rows change both resolution and scene complexity, so they are not a controlled resolution-scaling experiment. Ask students to vary one setting at a time. Timings will differ with hardware, driver, precision, clock state and other workloads.
+
+The GitHub workflow checks the CPU-only build on Linux. It does not claim CUDA execution or webcam testing on the hosted runner. Linux CUDA and camera hardware have not been exercised locally in this validation record.
