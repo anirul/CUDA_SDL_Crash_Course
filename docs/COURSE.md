@@ -37,6 +37,6 @@ Slide numbers are navigation hints for the course version used to build this rep
 
 The framework supplies window/camera handling, resource ownership and reporting. Students initially edit small device functions; then inspect and explain the launch code. A full renderer framework, cross-platform camera backend and graphics interop implementation are not two-day prerequisites.
 
-Use 640×360 and four spheres for development. Increase resolution only after correctness. A student who finishes early can implement a tiled blur or exposure mapping; a student who needs more time can use the reference for earlier milestones and still build the ray tracer.
+The app defaults to 1920×1080 and four spheres so CPU/GPU differences are easier to observe. For initial development, explicitly use `--width 640 --height 360`, then return to Full HD after correctness. A student who finishes early can implement a tiled blur or exposure mapping; a student who needs more time can use the reference for earlier milestones and still build the ray tracer.
 
 Explain CPU cores and CUDA arithmetic lanes as different units. A high-end CPU may have tens of cores and a GPU thousands of arithmetic lanes; these are examples, not an average or a performance ratio. Use the actual GPU name and SM count printed by the app. Discuss latency, throughput, control flow and memory traffic before comparing timings.

@@ -30,3 +30,17 @@ Release, five warm-ups, 30 trials, generated input. Other desktop applications w
 The two ray rows change both resolution and scene complexity, so they are not a controlled resolution-scaling experiment. Ask students to vary one setting at a time. Timings will differ with hardware, driver, precision, clock state and other workloads.
 
 The GitHub workflow checks the CPU-only build on Linux. It does not claim CUDA execution or webcam testing on the hosted runner. Linux CUDA and camera hardware have not been exercised locally in this validation record.
+
+## Full HD default update — 8 December 2026
+
+The default compute/requested camera size is now 1920×1080 (nine times as many pixels as 640×360). Rebuilt Release and passed all three CTest checks. CPU/CUDA image comparisons were exact for the following workloads before and after timing; live BRIO blur also passed CPU comparison on three acquired frames.
+
+Same Windows/RTX 2070 SUPER setup as above; three warm-ups and ten trials per backend, identical generated inputs. These are median **operation** times, including CUDA transfers and synchronization but excluding allocation, capture and display. The CPU backend is the course's single-threaded reference.
+
+| Workload at 1920×1080 | CPU | CUDA |
+| --- | --- | --- |
+| Mandelbrot, 128 iterations | 234.34 ms | 1.70 ms |
+| 3×3 blur | 56.95 ms | 3.08 ms |
+| Ray tracer, 4 spheres, 2 reflection bounces | 250.63 ms | 7.58 ms |
+
+Reproduce with `course --mode blur --benchmark --warmup 3 --runs 10`, then add `--backend cpu`. Replace `blur` with `mandelbrot` or `raytracer` for the other rows. For quick debugging at the previous workload, pass `--width 640 --height 360`.

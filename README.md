@@ -83,7 +83,7 @@ If camera permission is requested, allow it through the operating system. Select
 | W / S / A / D | Move the ray-tracer camera along world Z / X |
 | Esc | Quit |
 
-Left is the input and right is the filtered output in grayscale/blur modes. The histogram view shows the input with 256 luminance bins below it. A resizable window is used; `--width` and `--height` select compute resolution, not window size.
+Left is the input and right is the filtered output in grayscale/blur modes. The histogram view shows the input with 256 luminance bins below it. The default compute and requested webcam resolution is **1920×1080 (Full HD)**: 2,073,600 pixels, nine times the original 640×360 workload, making CPU/GPU comparisons more visible. A resizable window is used; `--width` and `--height` select compute resolution, not window size. For quick debugging, use `--width 640 --height 360`. Press C to compare backends; use the operation timing or headless benchmarks when VSync or camera frame rate masks the difference on screen.
 
 ## Follow the course
 

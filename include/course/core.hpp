@@ -20,7 +20,7 @@ using Histogram = std::array<unsigned int, 256>;
 enum class Mode { Mandelbrot, Grayscale, Blur, Histogram, Raytracer };
 enum class Stage { Normals, Lighting, Shadows, Reflections };
 struct Params {
-    int width = 640, height = 360, iterations = 128, spheres = 4, bounces = 2;
+    int width = 1920, height = 1080, iterations = 128, spheres = 4, bounces = 2;
     float zoom = 1, center_x = -0.5f, center_y = 0;
     float camera_x = 0, camera_y = 1, camera_z = -6, yaw = 0, pitch = -0.08f;
     Stage stage = Stage::Reflections;
