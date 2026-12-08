@@ -47,7 +47,7 @@ Reproduce with `course --mode blur --benchmark --warmup 3 --runs 10`, then add `
 
 ## Painter effect — 8 December 2026
 
-Restored the original CUDA Video effect as `--mode painter` and viewer key 6, preserving radius 5, six mean-RGB bins, the circular footprint, black padding, lowest-bin tie breaking and float color accumulation/truncation. The new app uses RGBA instead of the original BGRA storage.
+Restored the original CUDA Video effect as `--mode painter` and viewer key 6 (now key 4, immediately after Blur), preserving radius 5, six mean-RGB bins, the circular footprint, black padding, lowest-bin tie breaking and float color accumulation/truncation. The new app uses RGBA instead of the original BGRA storage.
 
 - Release build and all three CTest checks passed. Painter fixtures cover the 81-sample disk, channel order, highest intensity, alpha, dominant-bin selection, ties and tiny images; random and odd-size images compare CPU/CUDA results.
 - NVIDIA Compute Sanitizer memcheck passed with zero errors, including the painter cases.

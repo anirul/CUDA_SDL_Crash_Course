@@ -34,12 +34,12 @@ Options parse(int argc, char **argv) {
                 o.mode = Mode::Grayscale;
             else if (m == "blur")
                 o.mode = Mode::Blur;
+            else if (m == "painter")
+                o.mode = Mode::Painter;
             else if (m == "histogram")
                 o.mode = Mode::Histogram;
             else if (m == "raytracer")
                 o.mode = Mode::Raytracer;
-            else if (m == "painter")
-                o.mode = Mode::Painter;
             else
                 throw std::invalid_argument("Unknown mode: " + m);
         } else if (a == "--backend") {
@@ -223,13 +223,13 @@ int run(int argc, char **argv) {
     if (argc > 1 && std::string(argv[1]) == "--help") {
         std::cout
             << "CUDA SDL Crash Course\n"
-               "--mode baseline|mandelbrot|grayscale|blur|histogram|raytracer|painter\n"
+               "--mode baseline|mandelbrot|grayscale|blur|painter|histogram|raytracer\n"
                "--backend cuda|cpu --device N --headless --camera --camera-index N\n"
                "--width N --height N --iterations N --size N --spheres N --bounces N\n"
                "--stage normals|lighting|shadows|reflections --histogram global|partial\n"
                "--verify --benchmark --runs 30 --warmup 5 --csv results.csv --output image.ppm\n"
                "--frames N (0: until closed) --student --list-devices --list-cameras\n"
-               "Viewer: 1 Mandelbrot, 2 gray, 3 blur, 4 histogram, 5 rays, 6 painter; C CPU/CUDA;\n"
+               "Viewer: 1 Mandelbrot, 2 gray, 3 blur, 4 painter, 5 histogram, 6 rays; C CPU/CUDA;\n"
                "Space freeze; H histogram method; N ray stage; +/- zoom; arrows look; WASD move; "
                "Esc quit.\n";
         return 0;

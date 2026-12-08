@@ -47,6 +47,18 @@ ctest --preset cpu-only
 
 The CPU-only preset needs Ninja and a working C++ compiler. On Windows, run it from a Visual Studio developer terminal. To disable just the viewer in any CUDA build, set `-DCOURSE_ENABLE_SDL=OFF`.
 
+## Update an existing checkout
+
+Pulling updates the source; rebuild before launching the app again. Close a running viewer first so Windows can replace the executable.
+
+```powershell
+git pull --ff-only
+cmake --build --preset windows-release --parallel
+& ./build/windows/Release/course.exe --camera --mode painter
+```
+
+On Linux use the `linux-release` build preset and executable path instead.
+
 ## Try it
 
 Commands below use the Windows `$course` variable above; on Linux replace `& $course` with `./build/linux-release/course`.
@@ -74,7 +86,7 @@ If camera permission is requested, allow it through the operating system. Select
 
 | Key | Action |
 | --- | --- |
-| 1 / 2 / 3 / 4 / 5 / 6 | Mandelbrot / grayscale / blur / histogram / ray tracer / painter |
+| 1 / 2 / 3 / 4 / 5 / 6 | Mandelbrot / grayscale / blur / painter / histogram / ray tracer |
 | C | Switch CPU and CUDA |
 | Space | Freeze/unfreeze webcam input |
 | H | Global atomic / shared per-block histogram |
@@ -86,7 +98,7 @@ If camera permission is requested, allow it through the operating system. Select
 
 Left is the input and right is the filtered output in grayscale/blur/painter modes. The histogram view shows the input with 256 luminance bins below it. The default compute and requested webcam resolution is **1920×1080 (Full HD)**: 2,073,600 pixels, nine times the original 640×360 workload, making CPU/GPU comparisons more visible. A resizable window is used; `--width` and `--height` select compute resolution, not window size. For quick debugging, use `--width 640 --height 360`. Press C to compare backends; use the operation timing or headless benchmarks when VSync or camera frame rate masks the difference on screen.
 
-**Painter (6)** restores the oil-paint effect from the original CUDA Video example: gather a radius-5 disk (81 samples), group pixels into six bins by mean RGB intensity, then average the RGB colors of the most populated bin. The port preserves black padding outside the image, lowest-bin tie breaking and opaque output, while adapting BGRA to the app's RGBA layout. It runs on both CPU and CUDA, with live capture, freeze, validation and benchmarking. Its larger neighborhood makes it a useful CPU/GPU comparison. For repeatable timing use `--mode painter --benchmark`; add `--backend cpu` for the reference.
+**Painter (4)** restores the oil-paint effect from the original CUDA Video example: gather a radius-5 disk (81 samples), group pixels into six bins by mean RGB intensity, then average the RGB colors of the most populated bin. The port preserves black padding outside the image, lowest-bin tie breaking and opaque output, while adapting BGRA to the app's RGBA layout. It runs on both CPU and CUDA, with live capture, freeze, validation and benchmarking. Its larger neighborhood makes it a useful CPU/GPU comparison. For repeatable timing use `--mode painter --benchmark`; add `--backend cpu` for the reference.
 
 ## Follow the course
 

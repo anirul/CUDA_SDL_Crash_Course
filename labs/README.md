@@ -41,7 +41,7 @@ Checkpoint: show the live view and explain why an in-place blur races. Optional:
 
 ### Optional — Your original painter effect
 
-Try `& $course --camera --mode painter` or press **6** in the viewer. Freeze the image with Space and compare CPU/CUDA with C. This restores the original CUDA Video oil-paint algorithm: a radius-5 circular neighborhood, six mean-RGB intensity bins and the average color of the most frequent bin. Black samples outside the image count toward the histogram; ties choose the lowest bin. This border policy is different from the blur's clamp-to-edge policy.
+Try `& $course --camera --mode painter` or press **4** in the viewer. Freeze the image with Space and compare CPU/CUDA with C. This restores the original CUDA Video oil-paint algorithm: a radius-5 circular neighborhood, six mean-RGB intensity bins and the average color of the most frequent bin. Black samples outside the image count toward the histogram; ties choose the lowest bin. This border policy is different from the blur's clamp-to-edge policy.
 
 Implement `student_painter` as an optional extension, then run `& $course --headless --mode painter --student --verify --width 321 --height 181`. Explain why its per-pixel private histogram needs no atomics, while Lab 3's shared image histogram does. Check the circular footprint, RGB channel order, white input, black corners and tied bins. The reference uses normalized float channels and truncates the average back to bytes, matching the original effect.
 

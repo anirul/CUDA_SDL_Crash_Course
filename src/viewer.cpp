@@ -75,7 +75,8 @@ int run_viewer(Options o) {
     bool running = true, frozen = false, have_frame = !o.camera;
     double opened = milliseconds(), frame_ms = 0;
     Timing timing{};
-    std::cout << "Viewer controls: 1..6 mode, C CPU/CUDA, Space freeze, H histogram, N ray stage, "
+    std::cout << "Viewer: 1 Mandelbrot, 2 gray, 3 blur, 4 painter, 5 histogram, 6 rays\n"
+                 "Controls: C CPU/CUDA, Space freeze, H histogram, N ray stage, "
                  "+/- zoom, arrows/WASD camera, Esc exit\n";
     while (running) {
         double frame_start = milliseconds();
@@ -190,7 +191,7 @@ int run_viewer(Options o) {
                                         texture_w * sizeof(Pixel)));
             bool paired =
                 o.mode == Mode::Grayscale || o.mode == Mode::Blur || o.mode == Mode::Painter;
-            float bottom = o.mode == Mode::Histogram ? 160.0f : 45.0f;
+            float bottom = o.mode == Mode::Histogram ? 176.0f : 61.0f;
             if (paired) {
                 auto l = fitted(10, 64, ww / 2.0f - 15, wh - 64 - bottom, texture_w, texture_h);
                 auto r = fitted(ww / 2.0f + 5, 64, ww / 2.0f - 15, wh - 64 - bottom, texture_w,
@@ -206,7 +207,7 @@ int run_viewer(Options o) {
                 sdl_check(SDL_SetRenderDrawColor(renderer.get(), 70, 210, 205, 255));
                 for (int i = 0; i < 256; ++i) {
                     float h = peak ? 110.0f * histogram[i] / peak : 0;
-                    SDL_FRect bar{10 + i * (ww - 20.0f) / 256, wh - 38.0f - h, (ww - 20.0f) / 256,
+                    SDL_FRect bar{10 + i * (ww - 20.0f) / 256, wh - 54.0f - h, (ww - 20.0f) / 256,
                                   h};
                     sdl_check(SDL_RenderFillRect(renderer.get(), &bar));
                 }
@@ -234,8 +235,11 @@ int run_viewer(Options o) {
         sdl_check(SDL_RenderDebugText(
             renderer.get(), 12, 28,
             have_frame ? stats.str().c_str() : "Waiting for camera permission / first frame..."));
+        sdl_check(SDL_RenderDebugText(
+            renderer.get(), 12, wh - 38.0f,
+            "1 Mandelbrot | 2 Gray | 3 Blur | 4 Painter | 5 Histogram | 6 Rays"));
         sdl_check(SDL_RenderDebugText(renderer.get(), 12, wh - 22.0f,
-                                      "1..6 mode | C CPU/CUDA | Space freeze | H histogram | N ray "
+                                      "C CPU/CUDA | Space freeze | H histogram | N ray "
                                       "stage | +/- zoom | arrows/WASD camera | Esc"));
         sdl_check(SDL_RenderPresent(renderer.get()));
         frame_ms = milliseconds() - frame_start;
