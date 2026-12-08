@@ -23,7 +23,7 @@ Implement `student_mandelbrot`: map a pixel center into the complex plane, itera
 & $course --benchmark --mode mandelbrot --student --iterations 256
 ```
 
-Check `c=0` stays inside and `c=2` escapes on iteration two. Find the 16×16 launch in the wrapper and explain both bounds checks. Why do nearby lanes take different amounts of work? Optional: vary block shape with equal work, then measure. Escape-time fractals are sensitive to floating-point changes near boundaries; investigate mismatches instead of simply raising the tolerance.
+Check `c=0` stays inside and `c=2` escapes on iteration two. In the viewer, hover over a feature and use the mouse wheel or **+/−** to zoom around it. Find the 16×16 launch in the wrapper and explain both bounds checks. Why do nearby lanes take different amounts of work? Optional: vary block shape with equal work, then measure. Escape-time fractals are sensitive to floating-point changes near boundaries; investigate mismatches instead of simply raising the tolerance.
 
 ## Lab 2 — Process the webcam (75 minutes)
 
@@ -76,7 +76,7 @@ Implement `student_trace` in stages. Start by reusing the supplied `camera_ray`,
 & $course --headless --mode raytracer --student --stage normals --verify --width 321 --height 181
 ```
 
-Checkpoint: sphere silhouettes, Y orientation, nearest overlap and miss background match. Explain why a sphere behind the camera is ignored and why a ray starting inside a sphere uses the second root. Optional: implement the quadratic intersection yourself in a separate student helper.
+Checkpoint: sphere silhouettes, Y orientation, nearest overlap and miss background match. Left-drag inside the ray-traced image to look around (or use the arrow keys). Explain why a sphere behind the camera is ignored and why a ray starting inside a sphere uses the second root. Optional: implement the quadratic intersection yourself in a separate student helper.
 
 ## Lab 5 — Light and shadow (60 minutes)
 

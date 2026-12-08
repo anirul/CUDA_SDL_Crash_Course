@@ -56,3 +56,11 @@ Restored the original CUDA Video effect as `--mode painter` and viewer key 6 (no
 - Inspected the before/after viewer and verified key 6 selects painter and C switches it to CPU.
 
 At 1920×1080, with one warm-up and five measured trials, median operation time was **979.86 ms on the single-threaded CPU reference** and **8.76 ms on CUDA** (device work 5.98 ms). Same machine as above; these include CUDA transfers and synchronization, exclude camera/display and are not controlled hardware-comparison claims. Reproduce using `--mode painter --benchmark --warmup 1 --runs 5`, then add `--backend cpu`.
+
+## Mouse navigation — 8 December 2026
+
+Mandelbrot now anchors wheel and keyboard zoom at the pointer. Window coordinates are converted to render coordinates before testing the fitted image rectangle, so borders and display scaling are handled consistently. Ray-tracer left-drag changes yaw/pitch, with bounded pitch and drag cancellation on release, focus loss or mode change.
+
+- Release build and all three CTest checks passed, including CPU/CUDA rendering after an off-center zoom and camera rotation.
+- Navigation tests verify an invariant complex-plane point under the cursor, zoom round trips, fractional steps, scaled coordinates, letterboxing, zoom limits without drift, camera turn direction, unchanged camera origin and pitch/yaw limits.
+- Visually checked wheel zoom on an off-center Mandelbrot feature in the native SDL viewer; the feature stayed under the pointer as the view magnified.

@@ -1,4 +1,5 @@
 #include "course/app.hpp"
+#include "course/navigation.hpp"
 #include <SDL3/SDL.h>
 #include <cstring>
 #include <iomanip>
@@ -23,8 +24,8 @@ using Texture = std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)>;
 using Camera = std::unique_ptr<SDL_Camera, decltype(&SDL_CloseCamera)>;
 using Surface = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
 SDL_FRect fitted(float x, float y, float w, float h, int iw, int ih) {
-    float scale = std::min(w / iw, h / ih);
-    return {x + (w - iw * scale) / 2, y + (h - ih * scale) / 2, iw * scale, ih * scale};
+    auto r = fitted_image(x, y, w, h, iw, ih);
+    return {r.x, r.y, r.w, r.h};
 }
 } // namespace
 int run_viewer(Options o) {
@@ -72,12 +73,28 @@ int run_viewer(Options o) {
     Image input = make_pattern(o.params.width, o.params.height), output;
     Histogram histogram{};
     int texture_w = 0, texture_h = 0, frames = 0;
-    bool running = true, frozen = false, have_frame = !o.camera;
+    bool running = true, frozen = false, have_frame = !o.camera, looking = false;
+    auto scene_rect = [&]() {
+        int w = 0, h = 0;
+        sdl_check(SDL_GetRenderOutputSize(renderer.get(), &w, &h));
+        return fitted_image(10, 64, w - 20.0f, h - 64.0f - 61.0f, o.params.width, o.params.height);
+    };
+    auto render_position = [&](float window_x, float window_y) {
+        SDL_FPoint point{};
+        // Mouse coordinates are window units; the image is drawn in render pixels (HiDPI).
+        sdl_check(SDL_RenderCoordinatesFromWindow(renderer.get(), window_x, window_y, &point.x,
+                                                  &point.y));
+        return point;
+    };
+    auto zoom_at_pointer = [&](float window_x, float window_y, float steps) {
+        auto point = render_position(window_x, window_y);
+        zoom_mandelbrot_at(o.params, scene_rect(), point.x, point.y, steps);
+    };
     double opened = milliseconds(), frame_ms = 0;
     Timing timing{};
     std::cout << "Viewer: 1 Mandelbrot, 2 gray, 3 blur, 4 painter, 5 histogram, 6 rays\n"
                  "Controls: C CPU/CUDA, Space freeze, H histogram, N ray stage, "
-                 "+/- zoom, arrows/WASD camera, Esc exit\n";
+                 "wheel or +/- zoom at pointer, left-drag ray look, arrows/WASD camera, Esc exit\n";
     while (running) {
         double frame_start = milliseconds();
         SDL_Event event;
@@ -88,12 +105,36 @@ int run_viewer(Options o) {
                 throw std::runtime_error("Camera permission denied");
             if (event.type == SDL_EVENT_CAMERA_DEVICE_REMOVED && camera)
                 throw std::runtime_error("Camera disconnected");
+            if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST ||
+                event.type == SDL_EVENT_WINDOW_MINIMIZED || event.type == SDL_EVENT_WINDOW_HIDDEN)
+                looking = false;
+            if (event.type == SDL_EVENT_MOUSE_WHEEL && o.mode == Mode::Mandelbrot) {
+                float steps = event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -event.wheel.y
+                                                                              : event.wheel.y;
+                zoom_at_pointer(event.wheel.mouse_x, event.wheel.mouse_y, steps);
+            }
+            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
+                event.button.button == SDL_BUTTON_LEFT && o.mode == Mode::Raytracer) {
+                auto point = render_position(event.button.x, event.button.y);
+                looking = contains(scene_rect(), point.x, point.y);
+                // SDL automatically captures during a drag, including movement outside the window.
+            }
+            if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT)
+                looking = false;
+            if (event.type == SDL_EVENT_MOUSE_MOTION && looking) {
+                if (o.mode == Mode::Raytracer && (event.motion.state & SDL_BUTTON_LMASK))
+                    look_by_mouse(o.params, event.motion.xrel, event.motion.yrel);
+                else
+                    looking = false;
+            }
             if (event.type == SDL_EVENT_KEY_DOWN) {
                 auto key = event.key.key;
                 if (key == SDLK_ESCAPE)
                     running = false;
-                if (key >= SDLK_1 && key <= SDLK_6)
+                if (key >= SDLK_1 && key <= SDLK_6) {
                     o.mode = static_cast<Mode>(key - SDLK_1);
+                    looking = false;
+                }
                 if (key == SDLK_SPACE)
                     frozen = !frozen;
                 if (key == SDLK_C) {
@@ -105,26 +146,33 @@ int run_viewer(Options o) {
                     o.params.partial_histogram = !o.params.partial_histogram;
                 if (key == SDLK_N)
                     o.params.stage = static_cast<Stage>((static_cast<int>(o.params.stage) + 1) % 4);
-                if (key == SDLK_EQUALS || key == SDLK_PLUS)
-                    o.params.zoom = std::min(o.params.zoom * 1.2f, 1000000.0f);
-                if (key == SDLK_MINUS)
-                    o.params.zoom = std::max(o.params.zoom / 1.2f, 0.001f);
-                if (key == SDLK_LEFT)
-                    o.params.yaw -= 0.05f;
-                if (key == SDLK_RIGHT)
-                    o.params.yaw += 0.05f;
-                if (key == SDLK_UP)
-                    o.params.pitch = std::min(o.params.pitch + 0.05f, 1.4f);
-                if (key == SDLK_DOWN)
-                    o.params.pitch = std::max(o.params.pitch - 0.05f, -1.4f);
-                if (key == SDLK_W)
-                    o.params.camera_z += 0.2f;
-                if (key == SDLK_S)
-                    o.params.camera_z -= 0.2f;
-                if (key == SDLK_A)
-                    o.params.camera_x -= 0.2f;
-                if (key == SDLK_D)
-                    o.params.camera_x += 0.2f;
+                if (o.mode == Mode::Mandelbrot && SDL_GetMouseFocus() == window.get()) {
+                    bool in = key == SDLK_EQUALS || key == SDLK_PLUS || key == SDLK_KP_PLUS;
+                    bool out = key == SDLK_MINUS || key == SDLK_KP_MINUS;
+                    if (in || out) {
+                        float x = 0, y = 0;
+                        SDL_GetMouseState(&x, &y);
+                        zoom_at_pointer(x, y, in ? 1.0f : -1.0f);
+                    }
+                }
+                if (o.mode == Mode::Raytracer) {
+                    if (key == SDLK_LEFT)
+                        o.params.yaw -= 0.05f;
+                    if (key == SDLK_RIGHT)
+                        o.params.yaw += 0.05f;
+                    if (key == SDLK_UP)
+                        o.params.pitch = std::min(o.params.pitch + 0.05f, 1.4f);
+                    if (key == SDLK_DOWN)
+                        o.params.pitch = std::max(o.params.pitch - 0.05f, -1.4f);
+                    if (key == SDLK_W)
+                        o.params.camera_z += 0.2f;
+                    if (key == SDLK_S)
+                        o.params.camera_z -= 0.2f;
+                    if (key == SDLK_A)
+                        o.params.camera_x -= 0.2f;
+                    if (key == SDLK_D)
+                        o.params.camera_x += 0.2f;
+                }
             }
         }
         if (!running)
@@ -225,6 +273,8 @@ int run_viewer(Options o) {
                << "x" << o.params.height << (frozen ? " FROZEN" : "");
         if (o.mode == Mode::Histogram)
             status << " | " << (o.params.partial_histogram ? "partial" : "global");
+        if (o.mode == Mode::Mandelbrot)
+            status << " | zoom " << std::fixed << std::setprecision(2) << o.params.zoom << "x";
         if (o.mode == Mode::Raytracer)
             status << " | " << stage_name(o.params.stage) << " | bounces " << o.params.bounces;
         sdl_check(SDL_RenderDebugText(renderer.get(), 12, 12, status.str().c_str()));
@@ -238,9 +288,14 @@ int run_viewer(Options o) {
         sdl_check(SDL_RenderDebugText(
             renderer.get(), 12, wh - 38.0f,
             "1 Mandelbrot | 2 Gray | 3 Blur | 4 Painter | 5 Histogram | 6 Rays"));
-        sdl_check(SDL_RenderDebugText(renderer.get(), 12, wh - 22.0f,
-                                      "C CPU/CUDA | Space freeze | H histogram | N ray "
-                                      "stage | +/- zoom | arrows/WASD camera | Esc"));
+        const char *hint = "C CPU/CUDA | Space freeze | Esc";
+        if (o.mode == Mode::Mandelbrot)
+            hint = "Wheel or +/-: zoom at pointer | C CPU/CUDA | Esc";
+        else if (o.mode == Mode::Raytracer)
+            hint = "Left-drag / Arrows: look | WASD: move | N: stage | C CPU/CUDA | Esc";
+        else if (o.mode == Mode::Histogram)
+            hint = "C CPU/CUDA | Space freeze | H global/partial histogram | Esc";
+        sdl_check(SDL_RenderDebugText(renderer.get(), 12, wh - 22.0f, hint));
         sdl_check(SDL_RenderPresent(renderer.get()));
         frame_ms = milliseconds() - frame_start;
         if (o.frames > 0 && frames >= o.frames)

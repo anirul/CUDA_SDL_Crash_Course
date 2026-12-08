@@ -230,8 +230,8 @@ int run(int argc, char **argv) {
                "--verify --benchmark --runs 30 --warmup 5 --csv results.csv --output image.ppm\n"
                "--frames N (0: until closed) --student --list-devices --list-cameras\n"
                "Viewer: 1 Mandelbrot, 2 gray, 3 blur, 4 painter, 5 histogram, 6 rays; C CPU/CUDA;\n"
-               "Space freeze; H histogram method; N ray stage; +/- zoom; arrows look; WASD move; "
-               "Esc quit.\n";
+               "Mandelbrot: wheel or +/- zoom at pointer. Rays: left-drag or arrows to look.\n"
+               "Space freeze; H histogram method; N ray stage; WASD move; Esc quit.\n";
         return 0;
     }
     Options o = parse(argc, argv);

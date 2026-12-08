@@ -1,4 +1,5 @@
 #include "course/cuda_engine.hpp"
+#include "course/navigation.hpp"
 #include <iostream>
 #include <numeric>
 #include <stdexcept>
@@ -59,7 +60,62 @@ void painter_checks(CudaEngine *gpu = nullptr) {
     run();
     require(out[0].r == 0 && out[0].a == 255, "painter tiny image uses black padding");
 }
+void navigation_tests() {
+    auto image = fitted_image(10, 64, 1080, 575, 1920, 1080);
+    require(near(image.h, 575) && std::abs(image.w - 1022.2222f) < .001f,
+            "image fitting preserves aspect ratio");
+    float x = image.x + image.w * .25f, y = image.y + image.h * .75f;
+    Params p;
+    require(zoom_mandelbrot_at(p, image, x, y, 1) && p.zoom > 1, "positive wheel delta zooms in");
+    require(near(p.center_x - .75f / p.zoom, -1.25f) && near(p.center_y + .5f / p.zoom, .5f),
+            "off-center complex point stays under cursor after zoom");
+    require(!near(p.center_x, -.5f) && !near(p.center_y, 0),
+            "off-center zoom moves the fractal center");
+    zoom_mandelbrot_at(p, image, x, y, -1);
+    require(near(p.zoom, 1) && near(p.center_x, -.5f) && near(p.center_y, 0),
+            "zoom-in then zoom-out restores the view");
+    require(!zoom_mandelbrot_at(p, image, image.x - 1, y, 1) && near(p.zoom, 1),
+            "side letterbox does not zoom");
+    auto tall = fitted_image(0, 0, 400, 900, 1920, 1080);
+    require(!zoom_mandelbrot_at(p, tall, 200, 100, 1), "top letterbox does not zoom");
+    require(!zoom_mandelbrot_at(p, {0, 0, 0, 0}, 0, 0, 1), "empty image does not zoom");
+
+    Params scaled;
+    zoom_mandelbrot_at(p, image, x, y, .5f);
+    zoom_mandelbrot_at(scaled, {image.x * 2, image.y * 2, image.w * 2, image.h * 2}, x * 2, y * 2,
+                       .5f);
+    require(near(p.center_x, scaled.center_x) && near(p.center_y, scaled.center_y) &&
+                near(p.zoom, scaled.zoom),
+            "scaled render coordinates preserve the zoom anchor");
+    p.zoom = 1000000;
+    float center = p.center_x;
+    require(!zoom_mandelbrot_at(p, image, x, y, 1) && p.center_x == center,
+            "upper zoom limit does not drift");
+    p.zoom = .001f;
+    require(!zoom_mandelbrot_at(p, image, x, y, -1) && p.center_x == center,
+            "lower zoom limit does not drift");
+
+    Params camera;
+    camera.width = camera.height = 3;
+    camera.pitch = camera.yaw = 0;
+    auto origin = camera_ray(1, 1, camera).origin;
+    look_by_mouse(camera, 25, -25);
+    auto ray = camera_ray(1, 1, camera);
+    require(ray.direction.x > 0 && ray.direction.y > 0 && ray.direction.z > 0,
+            "drag right/up turns the camera right/up");
+    require(near(ray.origin.x, origin.x) && near(ray.origin.y, origin.y) &&
+                near(ray.origin.z, origin.z),
+            "mouse look does not move the camera origin");
+    look_by_mouse(camera, -25, 25);
+    require(near(camera.yaw, 0) && near(camera.pitch, 0), "opposite drags restore orientation");
+    look_by_mouse(camera, 1000000, -1000000);
+    require(std::abs(camera.yaw) <= 3.141593f && near(camera.pitch, 1.4f),
+            "yaw wraps and upward pitch is bounded");
+    look_by_mouse(camera, 0, 1000000);
+    require(near(camera.pitch, -1.4f), "downward pitch is bounded");
+}
 void cpu_tests() {
+    navigation_tests();
     painter_checks();
     require(luminance({255, 0, 0, 255}) == 77, "red luminance");
     require(luminance({0, 255, 0, 255}) == 149, "green luminance");
@@ -217,6 +273,19 @@ void gpu_tests() {
         gpu.process(Mode::Raytracer, input, b, h, p);
         require(compare_images(a, b, 1).different_pixels == 0,
                 "reflection bounce caps and larger scene");
+    }
+    p = Params{};
+    p.width = 97;
+    p.height = 55;
+    look_by_mouse(p, 20, -10);
+    zoom_mandelbrot_at(p, {10, 20, 970, 550}, 250, 300, 3);
+    for (auto mode : {Mode::Mandelbrot, Mode::Raytracer}) {
+        Image input, a, b;
+        Histogram h{}, e{};
+        process_cpu(mode, input, a, e, p);
+        gpu.process(mode, input, b, h, p);
+        require(compare_images(a, b, mode == Mode::Raytracer ? 1 : 0).different_pixels == 0,
+                "CPU/CUDA match after mouse navigation");
     }
 }
 int main(int argc, char **argv) {

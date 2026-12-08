@@ -91,10 +91,12 @@ If camera permission is requested, allow it through the operating system. Select
 | Space | Freeze/unfreeze webcam input |
 | H | Global atomic / shared per-block histogram |
 | N | Normals / lighting / shadows / reflections |
-| + / - | Mandelbrot zoom |
-| Arrows | Look around the ray-traced scene |
+| Mouse wheel / + / - | Zoom Mandelbrot around the pointer |
+| Left mouse button + drag / Arrows | Look around the ray-traced scene |
 | W / S / A / D | Move the ray-tracer camera along world Z / X |
 | Esc | Quit |
+
+For Mandelbrot, hover over the image and scroll up to zoom in or down to zoom out; **+/−** (including the numeric keypad) use the same pointer anchor. The complex-plane point under the cursor stays in place. Scrolling over the surrounding borders does nothing. In the ray tracer, start a **left-button drag inside the image** to look right/left/up/down, then release to stop. Pitch is limited to prevent flipping over. Switching effects or losing window focus cancels the drag; the arrow keys remain available.
 
 Left is the input and right is the filtered output in grayscale/blur/painter modes. The histogram view shows the input with 256 luminance bins below it. The default compute and requested webcam resolution is **1920×1080 (Full HD)**: 2,073,600 pixels, nine times the original 640×360 workload, making CPU/GPU comparisons more visible. A resizable window is used; `--width` and `--height` select compute resolution, not window size. For quick debugging, use `--width 640 --height 360`. Press C to compare backends; use the operation timing or headless benchmarks when VSync or camera frame rate masks the difference on screen.
 
