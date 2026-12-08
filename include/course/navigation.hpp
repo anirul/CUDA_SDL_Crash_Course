@@ -31,12 +31,15 @@ inline bool zoom_mandelbrot_at(Params &p, ImageRect image, float x, float y, flo
     p.zoom = next;
     return true;
 }
+inline void rotate_camera(Params &p, float yaw, float pitch) {
+    constexpr float turn = 6.28318530718f;
+    p.yaw = std::remainder(p.yaw + yaw, turn);
+    p.pitch = std::clamp(p.pitch + pitch, -1.4f, 1.4f);
+}
 inline void look_by_mouse(Params &p, float dx, float dy) {
     constexpr float sensitivity = 0.004f; // radians per window-coordinate pixel
-    constexpr float turn = 6.28318530718f;
-    p.yaw = std::remainder(p.yaw + dx * sensitivity, turn);
     // Screen Y points down; looking upward increases camera pitch.
-    p.pitch = std::clamp(p.pitch - dy * sensitivity, -1.4f, 1.4f);
+    rotate_camera(p, dx * sensitivity, -dy * sensitivity);
 }
 inline void move_camera(Params &p, float forward, float right) {
     // Use the exact frame that generates the rays, including pitch when moving forward.
@@ -45,5 +48,27 @@ inline void move_camera(Params &p, float forward, float right) {
     p.camera_x += delta.x;
     p.camera_y += delta.y;
     p.camera_z += delta.z;
+}
+struct CameraInput {
+    bool forward = false, backward = false, left = false, right = false;
+    bool look_left = false, look_right = false, look_up = false, look_down = false;
+};
+inline void update_camera(Params &p, const CameraInput &input, float seconds) {
+    if (!std::isfinite(seconds) || seconds <= 0)
+        return;
+    // Allow slow CPU frames, but bound jumps after a long stall (e.g. window resizing).
+    seconds = std::min(seconds, 0.5f);
+    constexpr float move_speed = 3.0f; // world units per second
+    constexpr float turn_speed = 1.5f; // radians per second
+    rotate_camera(p, (input.look_right - input.look_left) * turn_speed * seconds,
+                  (input.look_up - input.look_down) * turn_speed * seconds);
+    float forward = input.forward - input.backward;
+    float right = input.right - input.left;
+    // Opposite keys cancel; diagonal movement has the same speed as a single direction.
+    float length = std::sqrt(forward * forward + right * right);
+    if (length > 0) {
+        float distance = move_speed * seconds / length;
+        move_camera(p, forward * distance, right * distance);
+    }
 }
 } // namespace course

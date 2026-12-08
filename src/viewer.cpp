@@ -90,13 +90,14 @@ int run_viewer(Options o) {
         auto point = render_position(window_x, window_y);
         zoom_mandelbrot_at(o.params, scene_rect(), point.x, point.y, steps);
     };
-    double opened = milliseconds(), frame_ms = 0;
+    double opened = milliseconds(), frame_ms = 0, previous_input = opened;
     Timing timing{};
     std::cout << "Viewer: 1 Mandelbrot, 2 gray, 3 blur, 4 painter, 5 histogram, 6 rays\n"
                  "Controls: C CPU/CUDA, Space freeze, H histogram, N ray stage, "
                  "wheel or +/- zoom at pointer, left-drag ray look, arrows/WASD camera, Esc exit\n";
     while (running) {
         double frame_start = milliseconds();
+        bool reset_navigation = false;
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT)
@@ -108,6 +109,11 @@ int run_viewer(Options o) {
             if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST ||
                 event.type == SDL_EVENT_WINDOW_MINIMIZED || event.type == SDL_EVENT_WINDOW_HIDDEN)
                 looking = false;
+            if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST ||
+                event.type == SDL_EVENT_WINDOW_FOCUS_GAINED ||
+                event.type == SDL_EVENT_WINDOW_MINIMIZED ||
+                event.type == SDL_EVENT_WINDOW_RESTORED || event.type == SDL_EVENT_WINDOW_HIDDEN)
+                reset_navigation = true;
             if (event.type == SDL_EVENT_MOUSE_WHEEL && o.mode == Mode::Mandelbrot) {
                 float steps = event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -event.wheel.y
                                                                               : event.wheel.y;
@@ -129,23 +135,29 @@ int run_viewer(Options o) {
             }
             if (event.type == SDL_EVENT_KEY_DOWN) {
                 auto key = event.key.key;
-                if (key == SDLK_ESCAPE)
-                    running = false;
-                if (key >= SDLK_1 && key <= SDLK_6) {
-                    o.mode = static_cast<Mode>(key - SDLK_1);
-                    looking = false;
+                // Discrete actions fire once per press, never on operating-system repeats.
+                if (!event.key.repeat) {
+                    if (key == SDLK_ESCAPE)
+                        running = false;
+                    if (key >= SDLK_1 && key <= SDLK_6) {
+                        o.mode = static_cast<Mode>(key - SDLK_1);
+                        looking = false;
+                        reset_navigation = true;
+                    }
+                    if (key == SDLK_SPACE)
+                        frozen = !frozen;
+                    if (key == SDLK_C) {
+                        if (!o.gpu && !gpu)
+                            gpu = std::make_unique<CudaEngine>(o.device);
+                        o.gpu = !o.gpu;
+                        reset_navigation = true;
+                    }
+                    if (key == SDLK_H)
+                        o.params.partial_histogram = !o.params.partial_histogram;
+                    if (key == SDLK_N)
+                        o.params.stage =
+                            static_cast<Stage>((static_cast<int>(o.params.stage) + 1) % 4);
                 }
-                if (key == SDLK_SPACE)
-                    frozen = !frozen;
-                if (key == SDLK_C) {
-                    if (!o.gpu && !gpu)
-                        gpu = std::make_unique<CudaEngine>(o.device);
-                    o.gpu = !o.gpu;
-                }
-                if (key == SDLK_H)
-                    o.params.partial_histogram = !o.params.partial_histogram;
-                if (key == SDLK_N)
-                    o.params.stage = static_cast<Stage>((static_cast<int>(o.params.stage) + 1) % 4);
                 if (o.mode == Mode::Mandelbrot && SDL_GetMouseFocus() == window.get()) {
                     bool in = key == SDLK_EQUALS || key == SDLK_PLUS || key == SDLK_KP_PLUS;
                     bool out = key == SDLK_MINUS || key == SDLK_KP_MINUS;
@@ -155,28 +167,29 @@ int run_viewer(Options o) {
                         zoom_at_pointer(x, y, in ? 1.0f : -1.0f);
                     }
                 }
-                if (o.mode == Mode::Raytracer) {
-                    if (key == SDLK_LEFT)
-                        o.params.yaw -= 0.05f;
-                    if (key == SDLK_RIGHT)
-                        o.params.yaw += 0.05f;
-                    if (key == SDLK_UP)
-                        o.params.pitch = std::min(o.params.pitch + 0.05f, 1.4f);
-                    if (key == SDLK_DOWN)
-                        o.params.pitch = std::max(o.params.pitch - 0.05f, -1.4f);
-                    if (key == SDLK_W)
-                        move_camera(o.params, 0.2f, 0);
-                    if (key == SDLK_S)
-                        move_camera(o.params, -0.2f, 0);
-                    if (key == SDLK_A)
-                        move_camera(o.params, 0, -0.2f);
-                    if (key == SDLK_D)
-                        move_camera(o.params, 0, 0.2f);
-                }
             }
         }
         if (!running)
             break;
+        double input_now = milliseconds();
+        float seconds =
+            reset_navigation ? 0 : static_cast<float>((input_now - previous_input) / 1000);
+        previous_input = input_now;
+        if (o.mode == Mode::Raytracer && SDL_GetKeyboardFocus() == window.get() &&
+            !(SDL_GetWindowFlags(window.get()) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN))) {
+            // PollEvent has pumped SDL's key state. Sample held keys once per rendered frame.
+            const bool *keys = SDL_GetKeyboardState(nullptr);
+            CameraInput controls;
+            controls.forward = keys[SDL_SCANCODE_W];
+            controls.backward = keys[SDL_SCANCODE_S];
+            controls.left = keys[SDL_SCANCODE_A];
+            controls.right = keys[SDL_SCANCODE_D];
+            controls.look_left = keys[SDL_SCANCODE_LEFT];
+            controls.look_right = keys[SDL_SCANCODE_RIGHT];
+            controls.look_up = keys[SDL_SCANCODE_UP];
+            controls.look_down = keys[SDL_SCANCODE_DOWN];
+            update_camera(o.params, controls, seconds);
+        }
         if (camera) {
             Uint64 timestamp = 0;
             SDL_Surface *borrowed = SDL_AcquireCameraFrame(camera.get(), &timestamp);
@@ -292,8 +305,7 @@ int run_viewer(Options o) {
         if (o.mode == Mode::Mandelbrot)
             hint = "Wheel or +/-: zoom at pointer | C CPU/CUDA | Esc";
         else if (o.mode == Mode::Raytracer)
-            hint = "Left-drag / Arrows: look | W/S forward/back | A/D strafe | N stage | C "
-                   "CPU/CUDA | Esc";
+            hint = "Left-drag / hold Arrows: look | Hold WASD: move | N stage | C CPU/CUDA | Esc";
         else if (o.mode == Mode::Histogram)
             hint = "C CPU/CUDA | Space freeze | H global/partial histogram | Esc";
         sdl_check(SDL_RenderDebugText(renderer.get(), 12, wh - 22.0f, hint));

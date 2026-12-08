@@ -72,3 +72,11 @@ Rendering and movement now use the same forward/right/up camera basis. W/S moves
 - Release build and all three CTest checks passed.
 - Regression checks cover forward/back and left/right movement after 0, 90, 180 and 270 degree turns, alignment with the center viewing ray, and upward movement when looking up.
 - CPU/CUDA rendering agrees after combined mouse rotation and movement. The Full HD default ray-tracer comparison also passed with zero channel error.
+
+## Continuous keyboard navigation — 8 December 2026
+
+The viewer now samples SDL's held-key state after pumping events, then applies time-based WASD movement and arrow-key rotation each frame. Discrete toggles ignore repeat events. Focus/mode/backend transitions reset the navigation clock; unfocused or minimized windows do not navigate.
+
+- Release build and all three CTest checks passed, including CPU and real CUDA execution.
+- Navigation regression checks simulate 4, 15, 30, 60 and 144 FPS: one second of held forward input moves three units at every rate, and held right-arrow input turns 1.5 radians.
+- Checks cover normalized diagonal speed, response on the first held frame, stopping on release, opposing keys cancelling, zero-time resets, a bounded step after long stalls, and the pitch limit.

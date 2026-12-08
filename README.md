@@ -92,9 +92,9 @@ If camera permission is requested, allow it through the operating system. Select
 | H | Global atomic / shared per-block histogram |
 | N | Normals / lighting / shadows / reflections |
 | Mouse wheel / + / - | Zoom Mandelbrot around the pointer |
-| Left mouse button + drag / Arrows | Look around the ray-traced scene |
-| W / S | Move forward/back along the ray-tracer camera's viewing direction |
-| A / D | Strafe left/right using the camera's right vector |
+| Left mouse button + drag / hold Arrows | Look around the ray-traced scene |
+| Hold W / S | Move forward/back along the ray-tracer camera's viewing direction |
+| Hold A / D | Strafe left/right using the camera's right vector |
 | Esc | Quit |
 
 For Mandelbrot, hover over the image and scroll up to zoom in or down to zoom out; **+/−** (including the numeric keypad) use the same pointer anchor. The complex-plane point under the cursor stays in place. Scrolling over the surrounding borders does nothing. In the ray tracer, start a **left-button drag inside the image** to look right/left/up/down, then release to stop. Pitch is limited to prevent flipping over. Switching effects or losing window focus cancels the drag; the arrow keys remain available. Movement and rendering share the same forward/right/up camera basis: **W/S follow where you look**, including looking up or down, and **A/D strafe**. Turning around therefore keeps movement aligned with the view.
@@ -102,6 +102,8 @@ For Mandelbrot, hover over the image and scroll up to zoom in or down to zoom ou
 Left is the input and right is the filtered output in grayscale/blur/painter modes. The histogram view shows the input with 256 luminance bins below it. The default compute and requested webcam resolution is **1920×1080 (Full HD)**: 2,073,600 pixels, nine times the original 640×360 workload, making CPU/GPU comparisons more visible. A resizable window is used; `--width` and `--height` select compute resolution, not window size. For quick debugging, use `--width 640 --height 360`. Press C to compare backends; use the operation timing or headless benchmarks when VSync or camera frame rate masks the difference on screen.
 
 **Painter (4)** restores the oil-paint effect from the original CUDA Video example: gather a radius-5 disk (81 samples), group pixels into six bins by mean RGB intensity, then average the RGB colors of the most populated bin. The port preserves black padding outside the image, lowest-bin tie breaking and opaque output, while adapting BGRA to the app's RGBA layout. It runs on both CPU and CUDA, with live capture, freeze, validation and benchmarking. Its larger neighborhood makes it a useful CPU/GPU comparison. For repeatable timing use `--mode painter --benchmark`; add `--backend cpu` for the reference.
+
+WASD and arrow keys are sampled every frame, without waiting for keyboard repeat. Movement is 3 world units per second and arrow look is 1.5 radians per second; diagonal movement is normalized. Releasing the keys stops movement. Navigation is inactive when the viewer loses focus, and its clock resets on focus, mode or backend changes; a single step is capped at 0.5 seconds after long stalls. CPU/GPU, freeze and stage toggles fire once per press.
 
 ## Follow the course
 

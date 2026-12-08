@@ -156,8 +156,56 @@ void navigation_tests() {
                 near(dot(basis.right, basis.up), 0),
             "camera basis remains orthogonal");
 }
+void held_key_navigation_tests() {
+    CameraInput forward, diagonal, turn;
+    forward.forward = true;
+    diagonal.forward = diagonal.right = true;
+    turn.look_right = true;
+    // One second of held input must cover the same distance/angle at slow CPU and fast GPU rates.
+    for (int fps : {4, 15, 30, 60, 144}) {
+        Params straight, strafe, rotated;
+        straight.pitch = strafe.pitch = rotated.pitch = 0;
+        for (int frame = 0; frame < fps; ++frame) {
+            update_camera(straight, forward, 1.0f / fps);
+            update_camera(strafe, diagonal, 1.0f / fps);
+            update_camera(rotated, turn, 1.0f / fps);
+        }
+        require(near(straight.camera_z, -3) && near(straight.camera_x, 0) &&
+                    near(straight.camera_y, 1),
+                "held forward moves three units in one second at every frame rate");
+        Vec3 delta(strafe.camera_x, strafe.camera_y - 1, strafe.camera_z + 6);
+        require(near(dot(delta, delta), 9) && near(delta.x, delta.z),
+                "held diagonal movement has the same speed as forward movement");
+        require(near(rotated.yaw, 1.5f), "held arrow turns at a time-based speed");
+    }
+    Params camera;
+    camera.pitch = 0;
+    update_camera(camera, forward, 1.0f / 60);
+    require(camera.camera_z > -6, "movement starts on the first held frame without repeat delay");
+    float stopped_z = camera.camera_z;
+    for (int frame = 0; frame < 60; ++frame)
+        update_camera(camera, {}, 1.0f / 60);
+    require(camera.camera_z == stopped_z, "releasing the key stops movement without drift");
+    CameraInput opposites;
+    opposites.forward = opposites.backward = opposites.left = opposites.right = true;
+    opposites.look_left = opposites.look_right = opposites.look_up = opposites.look_down = true;
+    update_camera(camera, opposites, .25f);
+    require(camera.camera_z == stopped_z && near(camera.camera_x, 0) && near(camera.yaw, 0) &&
+                near(camera.pitch, 0),
+            "opposing held keys cancel movement and rotation");
+    update_camera(camera, forward, 0);
+    require(camera.camera_z == stopped_z, "reset time after focus or mode change causes no jump");
+    update_camera(camera, forward, 10);
+    require(near(camera.camera_z - stopped_z, 1.5f), "long stalls bound the movement step");
+    CameraInput upward;
+    upward.look_up = true;
+    for (int frame = 0; frame < 120; ++frame)
+        update_camera(camera, upward, 1.0f / 60);
+    require(near(camera.pitch, 1.4f), "held look up respects the pitch limit");
+}
 void cpu_tests() {
     navigation_tests();
+    held_key_navigation_tests();
     painter_checks();
     require(luminance({255, 0, 0, 255}) == 77, "red luminance");
     require(luminance({0, 255, 0, 255}) == 149, "green luminance");
