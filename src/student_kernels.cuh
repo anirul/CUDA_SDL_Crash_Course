@@ -30,6 +30,16 @@ __device__ inline Pixel student_blur(const Pixel *in, int x, int y, int w, int h
     (void)h;
     return {255, 0, 255, 255};
 }
+__device__ inline Pixel student_painter(const Pixel *in, int x, int y, int w, int h) {
+    // OPTIONAL LAB 2: radius-5 disk, six mean-RGB bins, dominant-bin color average.
+    // Read black outside the image; ties pick the lowest bin. Output alpha is 255.
+    (void)in;
+    (void)x;
+    (void)y;
+    (void)w;
+    (void)h;
+    return {255, 0, 255, 255};
+}
 __device__ inline void student_histogram(Pixel p, unsigned int *bins) {
     // LAB 3: choose the luminance bin, then increment it safely with atomicAdd.
     (void)p;

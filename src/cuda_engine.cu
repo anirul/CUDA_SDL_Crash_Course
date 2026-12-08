@@ -74,6 +74,10 @@ __global__ void image_kernel(Mode mode, const Pixel *input, Pixel *output, Param
         output[i] = p.student ? student_blur(input, x, y, p.width, p.height)
                               : blur_pixel(input, x, y, p.width, p.height);
         break;
+    case Mode::Painter:
+        output[i] = p.student ? student_painter(input, x, y, p.width, p.height)
+                              : painter_pixel(input, x, y, p.width, p.height);
+        break;
     case Mode::Raytracer:
         output[i] = p.student ? student_trace(x, y, p, scene) : trace_pixel(x, y, p, scene);
         break;

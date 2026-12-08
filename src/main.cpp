@@ -38,6 +38,8 @@ Options parse(int argc, char **argv) {
                 o.mode = Mode::Histogram;
             else if (m == "raytracer")
                 o.mode = Mode::Raytracer;
+            else if (m == "painter")
+                o.mode = Mode::Painter;
             else
                 throw std::invalid_argument("Unknown mode: " + m);
         } else if (a == "--backend") {
@@ -204,7 +206,8 @@ bool verify_result(Mode mode, const Image &input, const Image &output, const His
     Params ref = p;
     ref.student = false;
     process_cpu(mode, input, reference, expected, ref);
-    auto comparison = compare_images(output, reference, mode == Mode::Raytracer ? 1 : 0);
+    auto comparison =
+        compare_images(output, reference, mode == Mode::Raytracer || mode == Mode::Painter ? 1 : 0);
     bool pass =
         comparison.different_pixels == 0 && (mode != Mode::Histogram || expected == histogram);
     std::cout << (pass ? "PASS" : "FAIL")
@@ -220,13 +223,13 @@ int run(int argc, char **argv) {
     if (argc > 1 && std::string(argv[1]) == "--help") {
         std::cout
             << "CUDA SDL Crash Course\n"
-               "--mode baseline|mandelbrot|grayscale|blur|histogram|raytracer\n"
+               "--mode baseline|mandelbrot|grayscale|blur|histogram|raytracer|painter\n"
                "--backend cuda|cpu --device N --headless --camera --camera-index N\n"
                "--width N --height N --iterations N --size N --spheres N --bounces N\n"
                "--stage normals|lighting|shadows|reflections --histogram global|partial\n"
                "--verify --benchmark --runs 30 --warmup 5 --csv results.csv --output image.ppm\n"
                "--frames N (0: until closed) --student --list-devices --list-cameras\n"
-               "Viewer: 1 Mandelbrot, 2 gray, 3 blur, 4 histogram, 5 rays; C CPU/CUDA;\n"
+               "Viewer: 1 Mandelbrot, 2 gray, 3 blur, 4 histogram, 5 rays, 6 painter; C CPU/CUDA;\n"
                "Space freeze; H histogram method; N ray stage; +/- zoom; arrows look; WASD move; "
                "Esc quit.\n";
         return 0;

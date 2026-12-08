@@ -11,7 +11,56 @@ void require(bool ok, const char *message) {
 bool near(float a, float b) {
     return std::abs(a - b) < 0.0001f;
 }
+void painter_checks(CudaEngine *gpu = nullptr) {
+    Params p;
+    p.width = p.height = 13;
+    Image input(169, Pixel{255, 255, 255, 7}), out;
+    Histogram h{};
+    auto run = [&]() {
+        if (gpu)
+            gpu->process(Mode::Painter, input, out, h, p);
+        else
+            process_cpu(Mode::Painter, input, out, h, p);
+    };
+    run();
+    auto center = out[84];
+    require(center.r == 255 && center.g == 255 && center.b == 255 && center.a == 255,
+            "painter preserves white, clamps highest bin and makes alpha opaque");
+    require(out[0].r == 0 && out[0].g == 0 && out[0].b == 0,
+            "painter preserves original black padding at corners");
+    require(out[6].r == 255, "painter top-edge majority remains white");
+
+    // An 81-sample disk contains 11 blue pixels on its center row and 70 red pixels.
+    // Both colors have the same mean RGB intensity, regardless of weighted luminance.
+    input.assign(169, Pixel{255, 0, 0, 255});
+    for (int x = 0; x < 13; ++x)
+        input[6 * 13 + x] = {0, 0, 255, 255};
+    run();
+    center = out[84];
+    require(center.r == 220 && center.g == 0 && center.b == 34,
+            "painter circular footprint, RGB ordering and dominant-bin average");
+
+    input.assign(169, Pixel{});
+    for (int x = 0; x < 13; ++x)
+        input[6 * 13 + x] = {255, 255, 255, 255};
+    run();
+    require(out[84].r == 0, "painter selects the most frequent bin, not the brightest");
+
+    // Symmetric disk: 40 black samples, 40 white samples, one red center sample.
+    for (int i = 0; i < 169; ++i)
+        input[i] = i < 84 ? Pixel{} : Pixel{255, 255, 255, 255};
+    input[84] = {255, 0, 0, 255};
+    run();
+    require(out[84].r == 0 && out[84].g == 0 && out[84].b == 0,
+            "painter ties select the lowest intensity bin");
+
+    p.width = p.height = 1;
+    input.assign(1, Pixel{255, 255, 255, 255});
+    run();
+    require(out[0].r == 0 && out[0].a == 255, "painter tiny image uses black padding");
+}
 void cpu_tests() {
+    painter_checks();
     require(luminance({255, 0, 0, 255}) == 77, "red luminance");
     require(luminance({0, 255, 0, 255}) == 149, "green luminance");
     require(luminance({0, 0, 255, 255}) == 29, "blue luminance");
@@ -83,6 +132,7 @@ void cpu_tests() {
 }
 void gpu_tests() {
     CudaEngine gpu;
+    painter_checks(&gpu);
     for (int n : {1, 257, 1048579}) {
         std::vector<float> a(n), b(n), out;
         for (int i = 0; i < n; ++i) {
@@ -98,8 +148,8 @@ void gpu_tests() {
         p.width = size.first;
         p.height = size.second;
         auto input = make_pattern(p.width, p.height);
-        for (Mode mode :
-             {Mode::Mandelbrot, Mode::Grayscale, Mode::Blur, Mode::Histogram, Mode::Raytracer}) {
+        for (Mode mode : {Mode::Mandelbrot, Mode::Grayscale, Mode::Blur, Mode::Histogram,
+                          Mode::Raytracer, Mode::Painter}) {
             for (int variant = 0; variant < (mode == Mode::Raytracer   ? 4
                                              : mode == Mode::Histogram ? 2
                                                                        : 1);
@@ -110,7 +160,8 @@ void gpu_tests() {
                 Histogram h{}, e{};
                 process_cpu(mode, input, expected, e, p);
                 gpu.process(mode, input, actual, h, p);
-                auto comparison = compare_images(actual, expected, mode == Mode::Raytracer ? 1 : 0);
+                auto comparison = compare_images(
+                    actual, expected, mode == Mode::Raytracer || mode == Mode::Painter ? 1 : 0);
                 if (comparison.different_pixels)
                     std::cerr << mode_name(mode) << " " << p.width << "x" << p.height << " error "
                               << comparison.max_error << " pixels " << comparison.different_pixels
@@ -147,6 +198,12 @@ void gpu_tests() {
             gpu.process(Mode::Histogram, input, b, h, p);
             require(h == e, "random histogram exact bins");
         }
+        Image painted_cpu, painted_gpu;
+        Histogram h{}, e{};
+        process_cpu(Mode::Painter, input, painted_cpu, e, p);
+        gpu.process(Mode::Painter, input, painted_gpu, h, p);
+        require(compare_images(painted_cpu, painted_gpu, 1).different_pixels == 0,
+                "random painter colors and intensity-bin boundaries");
     }
     Params p;
     p.width = 127;

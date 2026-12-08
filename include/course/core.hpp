@@ -17,7 +17,7 @@ struct Pixel {
 static_assert(sizeof(Pixel) == 4, "RGBA pixels must occupy four bytes");
 using Image = std::vector<Pixel>;
 using Histogram = std::array<unsigned int, 256>;
-enum class Mode { Mandelbrot, Grayscale, Blur, Histogram, Raytracer };
+enum class Mode { Mandelbrot, Grayscale, Blur, Histogram, Raytracer, Painter };
 enum class Stage { Normals, Lighting, Shadows, Reflections };
 struct Params {
     int width = 1920, height = 1080, iterations = 128, spheres = 4, bounces = 2;
@@ -92,6 +92,38 @@ COURSE_HD inline Pixel blur_pixel(const Pixel *input, int x, int y, int w, int h
         }
     return {static_cast<std::uint8_t>((r + 4) / 9), static_cast<std::uint8_t>((g + 4) / 9),
             static_cast<std::uint8_t>((b + 4) / 9), 255};
+}
+// Port of legacy/Examples/Video/cuda_video.cu, using this app's RGBA layout.
+// Keep the original circular footprint, black padding and lowest-bin tie break.
+COURSE_HD inline Pixel painter_pixel(const Pixel *input, int x, int y, int w, int h) {
+    constexpr int radius = 5, levels = 6;
+    int counts[levels] = {};
+    float reds[levels] = {}, greens[levels] = {}, blues[levels] = {};
+    for (int dx = -radius; dx <= radius; ++dx) {
+        for (int dy = -radius; dy <= radius; ++dy) {
+            if (dx * dx + dy * dy > radius * radius)
+                continue;
+            int xx = x + dx, yy = y + dy;
+            Pixel p{};
+            if (xx >= 0 && xx < w && yy >= 0 && yy < h)
+                p = input[yy * w + xx];
+            float r = p.r / 255.0f, g = p.g / 255.0f, b = p.b / 255.0f;
+            int bin = clamp_int(static_cast<int>((r + g + b) / 3.0f * levels), 0, levels - 1);
+            ++counts[bin];
+            reds[bin] += r;
+            greens[bin] += g;
+            blues[bin] += b;
+        }
+    }
+    int best = 0;
+    for (int bin = 1; bin < levels; ++bin)
+        if (counts[bin] > counts[best])
+            best = bin;
+    // The center is always sampled, so the winning count cannot be zero.
+    // Truncate as in the original effect, rather than using color()'s rounding.
+    return {static_cast<std::uint8_t>(clamp01(reds[best] / counts[best]) * 255.0f),
+            static_cast<std::uint8_t>(clamp01(greens[best] / counts[best]) * 255.0f),
+            static_cast<std::uint8_t>(clamp01(blues[best] / counts[best]) * 255.0f), 255};
 }
 struct Ray {
     Vec3 origin, direction;

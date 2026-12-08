@@ -76,6 +76,9 @@ Timing process_cpu(Mode mode, const Image &input, Image &out, Histogram &histogr
             case Mode::Blur:
                 out[i] = blur_pixel(input.data(), x, y, p.width, p.height);
                 break;
+            case Mode::Painter:
+                out[i] = painter_pixel(input.data(), x, y, p.width, p.height);
+                break;
             case Mode::Histogram:
                 ++histogram[luminance(input[i])];
                 out[i] = input[i];
@@ -124,6 +127,8 @@ std::string mode_name(Mode m) {
         return "histogram";
     case Mode::Raytracer:
         return "raytracer";
+    case Mode::Painter:
+        return "painter";
     }
     return "unknown";
 }

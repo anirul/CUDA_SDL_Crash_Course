@@ -75,7 +75,7 @@ int run_viewer(Options o) {
     bool running = true, frozen = false, have_frame = !o.camera;
     double opened = milliseconds(), frame_ms = 0;
     Timing timing{};
-    std::cout << "Viewer controls: 1..5 mode, C CPU/CUDA, Space freeze, H histogram, N ray stage, "
+    std::cout << "Viewer controls: 1..6 mode, C CPU/CUDA, Space freeze, H histogram, N ray stage, "
                  "+/- zoom, arrows/WASD camera, Esc exit\n";
     while (running) {
         double frame_start = milliseconds();
@@ -91,7 +91,7 @@ int run_viewer(Options o) {
                 auto key = event.key.key;
                 if (key == SDLK_ESCAPE)
                     running = false;
-                if (key >= SDLK_1 && key <= SDLK_5)
+                if (key >= SDLK_1 && key <= SDLK_6)
                     o.mode = static_cast<Mode>(key - SDLK_1);
                 if (key == SDLK_SPACE)
                     frozen = !frozen;
@@ -188,7 +188,8 @@ int run_viewer(Options o) {
                                         texture_w * sizeof(Pixel)));
             sdl_check(SDL_UpdateTexture(output_texture.get(), nullptr, output.data(),
                                         texture_w * sizeof(Pixel)));
-            bool paired = o.mode == Mode::Grayscale || o.mode == Mode::Blur;
+            bool paired =
+                o.mode == Mode::Grayscale || o.mode == Mode::Blur || o.mode == Mode::Painter;
             float bottom = o.mode == Mode::Histogram ? 160.0f : 45.0f;
             if (paired) {
                 auto l = fitted(10, 64, ww / 2.0f - 15, wh - 64 - bottom, texture_w, texture_h);
@@ -213,7 +214,7 @@ int run_viewer(Options o) {
             ++frames;
         }
         sdl_check(SDL_SetRenderDrawColor(renderer.get(), 235, 240, 245, 255));
-        if (o.mode == Mode::Grayscale || o.mode == Mode::Blur) {
+        if (o.mode == Mode::Grayscale || o.mode == Mode::Blur || o.mode == Mode::Painter) {
             sdl_check(SDL_RenderDebugText(renderer.get(), 12, 48, "INPUT"));
             sdl_check(SDL_RenderDebugText(renderer.get(), ww / 2.0f + 5, 48, "FILTERED OUTPUT"));
         }
@@ -234,7 +235,7 @@ int run_viewer(Options o) {
             renderer.get(), 12, 28,
             have_frame ? stats.str().c_str() : "Waiting for camera permission / first frame..."));
         sdl_check(SDL_RenderDebugText(renderer.get(), 12, wh - 22.0f,
-                                      "1..5 mode | C CPU/CUDA | Space freeze | H histogram | N ray "
+                                      "1..6 mode | C CPU/CUDA | Space freeze | H histogram | N ray "
                                       "stage | +/- zoom | arrows/WASD camera | Esc"));
         sdl_check(SDL_RenderPresent(renderer.get()));
         frame_ms = milliseconds() - frame_start;

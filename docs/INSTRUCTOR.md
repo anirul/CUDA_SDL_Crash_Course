@@ -17,6 +17,7 @@ The reference solutions are in `include/course/core.hpp` and `src/cuda_engine.cu
 | Why can neighboring pixels help memory access? | Consecutive lanes accessing consecutive pixels tend to form fewer memory transactions. Verify the actual mapping and element layout. |
 | Why not blur in place? | A thread can read data another thread has already overwritten; there is no global ordering between blocks. Separate input and output solve this dependency. |
 | Why atomics? | Many pixels can update the same bin. A plain increment loses updates because it is a read-modify-write operation. |
+| Why does painter not need atomics? | Each output thread owns its six-bin neighborhood histogram. Other threads never update those bins. Private arrays can still create register or local-memory pressure; private does not mean free. |
 | Why partial histograms? | Blocks aggregate in shared memory and later combine results. This changes contention and traffic but adds initialization/reduction overhead; it is not guaranteed faster for every image size. |
 | Why two shared-memory barriers? | Everyone must see initialized bins before updates, and all updates must finish before bins are written out. |
 | Why compare all histogram bins? | A wrong bin assignment can preserve the total. Check both exact bins and the total. |

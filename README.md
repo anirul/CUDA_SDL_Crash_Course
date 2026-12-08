@@ -57,6 +57,7 @@ Commands below use the Windows `$course` variable above; on Linux replace `& $co
 & $course --list-cameras
 & $course --camera --mode grayscale
 & $course --camera --mode blur
+& $course --camera --mode painter
 & $course --camera --mode histogram --histogram partial
 & $course --mode raytracer --stage normals
 & $course --mode raytracer --stage reflections --bounces 2
@@ -73,7 +74,7 @@ If camera permission is requested, allow it through the operating system. Select
 
 | Key | Action |
 | --- | --- |
-| 1 / 2 / 3 / 4 / 5 | Mandelbrot / grayscale / blur / histogram / ray tracer |
+| 1 / 2 / 3 / 4 / 5 / 6 | Mandelbrot / grayscale / blur / histogram / ray tracer / painter |
 | C | Switch CPU and CUDA |
 | Space | Freeze/unfreeze webcam input |
 | H | Global atomic / shared per-block histogram |
@@ -83,7 +84,9 @@ If camera permission is requested, allow it through the operating system. Select
 | W / S / A / D | Move the ray-tracer camera along world Z / X |
 | Esc | Quit |
 
-Left is the input and right is the filtered output in grayscale/blur modes. The histogram view shows the input with 256 luminance bins below it. The default compute and requested webcam resolution is **1920×1080 (Full HD)**: 2,073,600 pixels, nine times the original 640×360 workload, making CPU/GPU comparisons more visible. A resizable window is used; `--width` and `--height` select compute resolution, not window size. For quick debugging, use `--width 640 --height 360`. Press C to compare backends; use the operation timing or headless benchmarks when VSync or camera frame rate masks the difference on screen.
+Left is the input and right is the filtered output in grayscale/blur/painter modes. The histogram view shows the input with 256 luminance bins below it. The default compute and requested webcam resolution is **1920×1080 (Full HD)**: 2,073,600 pixels, nine times the original 640×360 workload, making CPU/GPU comparisons more visible. A resizable window is used; `--width` and `--height` select compute resolution, not window size. For quick debugging, use `--width 640 --height 360`. Press C to compare backends; use the operation timing or headless benchmarks when VSync or camera frame rate masks the difference on screen.
+
+**Painter (6)** restores the oil-paint effect from the original CUDA Video example: gather a radius-5 disk (81 samples), group pixels into six bins by mean RGB intensity, then average the RGB colors of the most populated bin. The port preserves black padding outside the image, lowest-bin tie breaking and opaque output, while adapting BGRA to the app's RGBA layout. It runs on both CPU and CUDA, with live capture, freeze, validation and benchmarking. Its larger neighborhood makes it a useful CPU/GPU comparison. For repeatable timing use `--mode painter --benchmark`; add `--backend cpu` for the reference.
 
 ## Follow the course
 
@@ -109,7 +112,7 @@ LLMs are allowed: submit the result, a correctness check, a measured baseline an
 
 Benchmarks use five warm-up runs and 30 measured runs by default, reporting median and p10/p90 operation times. CSV contains each trial. Record GPU/CPU, driver, build, resolution, scene, histogram method and ray stage with your results. Run the same input and settings on both backends. Headless benchmarks use generated input so camera motion and display timing cannot change the workload.
 
-The CPU and CUDA references share pixel math to isolate execution differences. Independent tests check known grayscale/blur values and ray geometry. Integer filters/histograms are deterministic; ray colors allow one level of channel rounding error. CUDA fused multiply-add is disabled for comparable teaching baselines. Mandelbrot uses exact pixel comparison with this build configuration; if you change floating-point flags, investigate boundary differences before accepting them.
+The CPU and CUDA references share pixel math to isolate execution differences. Independent tests check known grayscale/blur/painter values and ray geometry. Integer filters/histograms are deterministic; painter and ray colors allow one level of channel rounding error. Painter keeps the original float accumulation and truncates its final channels. CUDA fused multiply-add is disabled for comparable teaching baselines. Mandelbrot uses exact pixel comparison with this build configuration; if you change floating-point flags, investigate boundary differences before accepting them.
 
 ## Layout and provenance
 

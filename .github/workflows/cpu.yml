@@ -17,4 +17,5 @@ jobs:
         run: |
           ./build/cpu-only/course --backend cpu --mode baseline --benchmark --runs 3
           ./build/cpu-only/course --backend cpu --headless --mode raytracer --verify --width 127 --height 73
+          ./build/cpu-only/course --backend cpu --headless --mode painter --verify --width 127 --height 73
           ./build/cpu-only/course --backend cpu --benchmark --mode histogram --runs 3 --csv histogram.csv

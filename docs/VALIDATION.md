@@ -44,3 +44,15 @@ Same Windows/RTX 2070 SUPER setup as above; three warm-ups and ten trials per ba
 | Ray tracer, 4 spheres, 2 reflection bounces | 250.63 ms | 7.58 ms |
 
 Reproduce with `course --mode blur --benchmark --warmup 3 --runs 10`, then add `--backend cpu`. Replace `blur` with `mandelbrot` or `raytracer` for the other rows. For quick debugging at the previous workload, pass `--width 640 --height 360`.
+
+## Painter effect — 8 December 2026
+
+Restored the original CUDA Video effect as `--mode painter` and viewer key 6, preserving radius 5, six mean-RGB bins, the circular footprint, black padding, lowest-bin tie breaking and float color accumulation/truncation. The new app uses RGBA instead of the original BGRA storage.
+
+- Release build and all three CTest checks passed. Painter fixtures cover the 81-sample disk, channel order, highest intensity, alpha, dominant-bin selection, ties and tiny images; random and odd-size images compare CPU/CUDA results.
+- NVIDIA Compute Sanitizer memcheck passed with zero errors, including the painter cases.
+- Full HD generated input and three live BRIO frames matched CPU/CUDA exactly. No camera images were saved.
+- The unfinished student painter correctly failed validation with exit code 2.
+- Inspected the before/after viewer and verified key 6 selects painter and C switches it to CPU.
+
+At 1920×1080, with one warm-up and five measured trials, median operation time was **979.86 ms on the single-threaded CPU reference** and **8.76 ms on CUDA** (device work 5.98 ms). Same machine as above; these include CUDA transfers and synchronization, exclude camera/display and are not controlled hardware-comparison claims. Reproduce using `--mode painter --benchmark --warmup 1 --runs 5`, then add `--backend cpu`.
