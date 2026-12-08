@@ -161,14 +161,21 @@ COURSE_HD inline bool intersect(Ray ray, Sphere s, float t_min, float t_max, flo
     t = static_cast<float>(root);
     return true;
 }
+struct CameraBasis {
+    Vec3 forward, right, up;
+};
+COURSE_HD inline CameraBasis camera_basis(const Params &p) {
+    return {{sinf(p.yaw) * cosf(p.pitch), sinf(p.pitch), cosf(p.yaw) * cosf(p.pitch)},
+            {cosf(p.yaw), 0, -sinf(p.yaw)},
+            {-sinf(p.yaw) * sinf(p.pitch), cosf(p.pitch), -cosf(p.yaw) * sinf(p.pitch)}};
+}
 COURSE_HD inline Ray camera_ray(int x, int y, const Params &p) {
     const float tangent = 0.577350269f; // vertical field of view = 60 degrees
     float u = (2 * (x + 0.5f) / p.width - 1) * (static_cast<float>(p.width) / p.height) * tangent;
     float v = (1 - 2 * (y + 0.5f) / p.height) * tangent;
-    Vec3 f(sinf(p.yaw) * cosf(p.pitch), sinf(p.pitch), cosf(p.yaw) * cosf(p.pitch));
-    Vec3 r(cosf(p.yaw), 0, -sinf(p.yaw));
-    Vec3 up(-sinf(p.yaw) * sinf(p.pitch), cosf(p.pitch), -cosf(p.yaw) * sinf(p.pitch));
-    return {{p.camera_x, p.camera_y, p.camera_z}, unit(f + r * u + up * v)};
+    auto basis = camera_basis(p);
+    return {{p.camera_x, p.camera_y, p.camera_z},
+            unit(basis.forward + basis.right * u + basis.up * v)};
 }
 COURSE_HD inline int closest_hit(Ray ray, const Scene &scene, float t_min, float &closest) {
     int found = -1;

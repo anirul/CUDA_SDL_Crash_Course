@@ -64,3 +64,11 @@ Mandelbrot now anchors wheel and keyboard zoom at the pointer. Window coordinate
 - Release build and all three CTest checks passed, including CPU/CUDA rendering after an off-center zoom and camera rotation.
 - Navigation tests verify an invariant complex-plane point under the cursor, zoom round trips, fractional steps, scaled coordinates, letterboxing, zoom limits without drift, camera turn direction, unchanged camera origin and pitch/yaw limits.
 - Visually checked wheel zoom on an off-center Mandelbrot feature in the native SDL viewer; the feature stayed under the pointer as the view magnified.
+
+## Camera-relative movement — 8 December 2026
+
+Rendering and movement now use the same forward/right/up camera basis. W/S moves along the viewing direction, including pitch; A/D strafes along the camera's right vector.
+
+- Release build and all three CTest checks passed.
+- Regression checks cover forward/back and left/right movement after 0, 90, 180 and 270 degree turns, alignment with the center viewing ray, and upward movement when looking up.
+- CPU/CUDA rendering agrees after combined mouse rotation and movement. The Full HD default ray-tracer comparison also passed with zero channel error.

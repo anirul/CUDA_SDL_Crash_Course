@@ -165,13 +165,13 @@ int run_viewer(Options o) {
                     if (key == SDLK_DOWN)
                         o.params.pitch = std::max(o.params.pitch - 0.05f, -1.4f);
                     if (key == SDLK_W)
-                        o.params.camera_z += 0.2f;
+                        move_camera(o.params, 0.2f, 0);
                     if (key == SDLK_S)
-                        o.params.camera_z -= 0.2f;
+                        move_camera(o.params, -0.2f, 0);
                     if (key == SDLK_A)
-                        o.params.camera_x -= 0.2f;
+                        move_camera(o.params, 0, -0.2f);
                     if (key == SDLK_D)
-                        o.params.camera_x += 0.2f;
+                        move_camera(o.params, 0, 0.2f);
                 }
             }
         }
@@ -292,7 +292,8 @@ int run_viewer(Options o) {
         if (o.mode == Mode::Mandelbrot)
             hint = "Wheel or +/-: zoom at pointer | C CPU/CUDA | Esc";
         else if (o.mode == Mode::Raytracer)
-            hint = "Left-drag / Arrows: look | WASD: move | N: stage | C CPU/CUDA | Esc";
+            hint = "Left-drag / Arrows: look | W/S forward/back | A/D strafe | N stage | C "
+                   "CPU/CUDA | Esc";
         else if (o.mode == Mode::Histogram)
             hint = "C CPU/CUDA | Space freeze | H global/partial histogram | Esc";
         sdl_check(SDL_RenderDebugText(renderer.get(), 12, wh - 22.0f, hint));

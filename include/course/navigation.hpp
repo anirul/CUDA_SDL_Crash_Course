@@ -38,4 +38,12 @@ inline void look_by_mouse(Params &p, float dx, float dy) {
     // Screen Y points down; looking upward increases camera pitch.
     p.pitch = std::clamp(p.pitch - dy * sensitivity, -1.4f, 1.4f);
 }
+inline void move_camera(Params &p, float forward, float right) {
+    // Use the exact frame that generates the rays, including pitch when moving forward.
+    auto basis = camera_basis(p);
+    Vec3 delta = basis.forward * forward + basis.right * right;
+    p.camera_x += delta.x;
+    p.camera_y += delta.y;
+    p.camera_z += delta.z;
+}
 } // namespace course

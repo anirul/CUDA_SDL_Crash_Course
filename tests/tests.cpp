@@ -113,6 +113,48 @@ void navigation_tests() {
             "yaw wraps and upward pitch is bounded");
     look_by_mouse(camera, 0, 1000000);
     require(near(camera.pitch, -1.4f), "downward pitch is bounded");
+
+    // World-space expectations for forward/right after 0, 90, 180 and 270 degree turns.
+    const Vec3 forwards[] = {{0, 0, 1}, {1, 0, 0}, {0, 0, -1}, {-1, 0, 0}};
+    const Vec3 rights[] = {{1, 0, 0}, {0, 0, -1}, {-1, 0, 0}, {0, 0, 1}};
+    for (int turn = 0; turn < 4; ++turn) {
+        Params moved;
+        moved.width = moved.height = 3;
+        moved.camera_x = 3;
+        moved.camera_y = 4;
+        moved.camera_z = 5;
+        moved.yaw = turn * 1.57079632679f;
+        moved.pitch = 0;
+        auto initial_ray = camera_ray(1, 1, moved);
+        move_camera(moved, 2, 0);
+        Vec3 delta(moved.camera_x - 3, moved.camera_y - 4, moved.camera_z - 5);
+        require(near(delta.x, 2 * forwards[turn].x) && near(delta.y, 0) &&
+                    near(delta.z, 2 * forwards[turn].z),
+                "forward movement follows rotated view");
+        require(near(dot(delta, initial_ray.direction), 2),
+                "movement and center ray share the same forward direction");
+        move_camera(moved, -2, 0);
+        require(near(moved.camera_x, 3) && near(moved.camera_y, 4) && near(moved.camera_z, 5),
+                "backward movement reverses forward movement after turning");
+        move_camera(moved, 0, 2);
+        require(near(moved.camera_x, 3 + 2 * rights[turn].x) && near(moved.camera_y, 4) &&
+                    near(moved.camera_z, 5 + 2 * rights[turn].z),
+                "right strafe follows rotated view");
+        move_camera(moved, 0, -2);
+        require(near(moved.camera_x, 3) && near(moved.camera_y, 4) && near(moved.camera_z, 5),
+                "left strafe reverses right strafe after turning");
+    }
+    camera.camera_x = camera.camera_y = camera.camera_z = 0;
+    camera.yaw = 0;
+    camera.pitch = .5235987756f; // looking 30 degrees upward
+    move_camera(camera, 2, 0);
+    require(near(camera.camera_x, 0) && near(camera.camera_y, 1) &&
+                near(camera.camera_z, 1.732050808f),
+            "forward movement also follows camera pitch");
+    auto basis = camera_basis(camera);
+    require(near(dot(basis.forward, basis.right), 0) && near(dot(basis.forward, basis.up), 0) &&
+                near(dot(basis.right, basis.up), 0),
+            "camera basis remains orthogonal");
 }
 void cpu_tests() {
     navigation_tests();
@@ -278,6 +320,7 @@ void gpu_tests() {
     p.width = 97;
     p.height = 55;
     look_by_mouse(p, 20, -10);
+    move_camera(p, .2f, .1f);
     zoom_mandelbrot_at(p, {10, 20, 970, 550}, 250, 300, 3);
     for (auto mode : {Mode::Mandelbrot, Mode::Raytracer}) {
         Image input, a, b;
