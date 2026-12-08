@@ -6,11 +6,23 @@ From CPU/GPU baselines to Mandelbrot, live image filters, histograms and a GPU s
 
 ## Build
 
-Requirements: CMake 3.24+, Git, an NVIDIA GPU and driver, a compatible CUDA Toolkit and C++17 compiler. On Windows, install Visual Studio 2022 with **Desktop development with C++** and the CUDA Visual Studio integration. On Linux, use a CUDA-supported GCC version and Ninja. Match your compiler and GPU to your CUDA Toolkit; the presets build for the GPU in the build machine.
+Requirements: CMake 3.24+, Git, an NVIDIA GPU and driver, a compatible CUDA Toolkit and C++17 compiler. On Windows, install Visual Studio 2022 with **Desktop development with C++**. The Windows x64 preset also uses the CUDA Visual Studio integration. On Linux, use a CUDA-supported GCC version and Ninja. Match your compiler and GPU to your CUDA Toolkit; the presets build for the GPU in the build machine.
 
 SDL3 is downloaded and built automatically at a pinned 3.4.22 commit on first configure. An installed SDL3 >=3.2 can be used instead. An internet connection is needed for the first download. Do not initialize the legacy vcpkg submodule for this course.
 
-### Windows (PowerShell)
+### Windows ARM64 (PowerShell)
+
+Open a Visual Studio 2022 Developer PowerShell targeting ARM64 with the C++ and CMake tools installed. Set `CUDA_PATH` to your native ARM64 CUDA Toolkit directory. From the repository root, run:
+
+```powershell
+cmake --preset windows-arm64
+cmake --build --preset windows-arm64
+ctest --preset windows-arm64
+$course = ".\build\windows-arm64\course.exe"
+& $course --list-devices
+```
+
+### Windows x64 (PowerShell)
 
 ```powershell
 git clone https://github.com/anirul/CUDA_SDL_Crash_Course.git

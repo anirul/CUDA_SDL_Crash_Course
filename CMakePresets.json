@@ -2,16 +2,30 @@
   "version": 3,
   "cmakeMinimumRequired": {"major": 3, "minor": 24, "patch": 0},
   "configurePresets": [
+    {
+      "name": "windows-arm64",
+      "displayName": "Windows ARM64 CUDA + SDL3",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/windows-arm64",
+      "environment": {"PATH": "$env{CUDA_PATH}/bin;$env{CUDA_PATH}/bin/arm64;$penv{PATH}"},
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CUDA_ARCHITECTURES": "native",
+        "CMAKE_LIBRARY_PATH": "$env{CUDA_PATH}/lib/arm64"
+      }
+    },
     {"name": "windows", "displayName": "Windows CUDA + SDL3", "generator": "Visual Studio 17 2022", "architecture": "x64", "binaryDir": "${sourceDir}/build/windows", "cacheVariables": {"CMAKE_CUDA_ARCHITECTURES": "native"}},
     {"name": "linux-release", "displayName": "Linux CUDA + SDL3", "generator": "Ninja", "binaryDir": "${sourceDir}/build/linux-release", "cacheVariables": {"CMAKE_BUILD_TYPE": "Release", "CMAKE_CUDA_ARCHITECTURES": "native"}},
     {"name": "cpu-only", "displayName": "CPU reference tests without CUDA or SDL", "generator": "Ninja", "binaryDir": "${sourceDir}/build/cpu-only", "cacheVariables": {"CMAKE_BUILD_TYPE": "Release", "COURSE_ENABLE_CUDA": "OFF", "COURSE_ENABLE_SDL": "OFF"}}
   ],
   "buildPresets": [
+    {"name": "windows-arm64", "configurePreset": "windows-arm64"},
     {"name": "windows-release", "configurePreset": "windows", "configuration": "Release"},
     {"name": "linux-release", "configurePreset": "linux-release"},
     {"name": "cpu-only", "configurePreset": "cpu-only"}
   ],
   "testPresets": [
+    {"name": "windows-arm64", "configurePreset": "windows-arm64", "output": {"outputOnFailure": true}},
     {"name": "windows-release", "configurePreset": "windows", "configuration": "Release", "output": {"outputOnFailure": true}},
     {"name": "linux-release", "configurePreset": "linux-release", "output": {"outputOnFailure": true}},
     {"name": "cpu-only", "configurePreset": "cpu-only", "output": {"outputOnFailure": true}}
