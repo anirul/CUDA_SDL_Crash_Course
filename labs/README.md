@@ -2,7 +2,7 @@
 
 Use the reference first, then edit `src/student_kernels.cuh`, rebuild, and add `--student`. The launch, bounds checks and buffers are supplied in `src/cuda_engine.cu`. Inspect them: you must be able to explain the mapping from a thread to an element or pixel. Do not copy a reference function without understanding it.
 
-The command snippets assume PowerShell and `$course = './build/windows/Release/course.exe'`. Rebuild with `cmake --build --preset windows-release --parallel`. On Linux use the corresponding preset and executable path from the README.
+The commands below use PowerShell. For CLion or Visual Studio 2026 on Windows x64, set `$course = './build/windows-x64/course.exe'` and rebuild with `cmake --build --preset windows-x64 --parallel`. For Windows ARM64, the Visual Studio 2022 generator or Linux, use the matching preset and executable path in the [build instructions](../README.md#build).
 
 ## Lab 0 — Establish a baseline (30 minutes)
 

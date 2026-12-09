@@ -6,9 +6,27 @@ From CPU/GPU baselines to Mandelbrot, live image filters, histograms and a GPU s
 
 ## Build
 
-Requirements: CMake 3.24+, Git, an NVIDIA GPU and driver, a compatible CUDA Toolkit and C++17 compiler. On Windows, install Visual Studio 2022 with **Desktop development with C++**. The Windows x64 preset also uses the CUDA Visual Studio integration. On Linux, use a CUDA-supported GCC version and Ninja. Match your compiler and GPU to your CUDA Toolkit; the presets build for the GPU in the build machine.
+The GPU labs require CMake 3.24+, Git, an NVIDIA GPU and driver, a CUDA Toolkit that supports the GPU, and a compatible C++17 compiler. The presets compile for the GPU on the build machine. On Windows, install the **Desktop development with C++** workload. On Linux, use a CUDA-supported GCC version and Ninja.
 
 SDL3 is downloaded and built automatically at a pinned 3.4.22 commit on first configure. An installed SDL3 >=3.2 can be used instead. An internet connection is needed for the first download. Do not initialize the legacy vcpkg submodule for this course.
+
+### Windows x64 with CLion or Visual Studio 2026
+
+Both IDEs can build the root `CMakeLists.txt` with the **windows-x64** Ninja preset. In Visual Studio Installer, select the **MSVC v145 x64/x86 build tools**, a **Windows SDK** and **C++ CMake tools for Windows**. For the default Visual Studio 2026 compiler, use CUDA Toolkit **13.2 or newer** with a compatible NVIDIA driver. [NVIDIA's supported Windows compilers](https://docs.nvidia.com/cuda/archive/13.2.0/cuda-installation-guide-microsoft-windows/index.html#system-requirements)
+
+- **CLion 2025.3 or newer.** Open the repository root. In **Settings → Build, Execution, Deployment → Toolchains**, add a **Visual Studio** toolchain named `Visual Studio`, select the 2026 installation and the **amd64** architecture. Under **CMake**, enable the imported `windows-x64` profile. Select it in the toolbar, then build and run the `course` target. [CLion's VS 2026 support](https://blog.jetbrains.com/clion/2025/12/2025-3-release/) · [Enabling a preset in CLion](https://www.jetbrains.com/help/clion/cmake-presets.html#enable-a-presets-profile)
+- **Visual Studio 2026.** Choose **File → Open → Folder**, open the repository root, select `windows-x64` in the configuration dropdown and choose `course.exe` as the startup item. [Using CMake presets in Visual Studio](https://learn.microsoft.com/en-us/cpp/build/cmake-presets-vs)
+
+From an **x64 Native Tools Command Prompt for VS 2026**, the same build takes these commands:
+
+```cmd
+cmake --preset windows-x64
+cmake --build --preset windows-x64 --parallel
+ctest --preset windows-x64
+.\build\windows-x64\course.exe --list-devices
+```
+
+In PowerShell set `$course = './build/windows-x64/course.exe'` for the lab commands below. If `nvcc` rejects the host compiler, run `nvcc --version` and `cl` in the developer prompt to see which toolkit and compiler are active. For a lab fixed to an older toolkit, select a toolset listed in that toolkit's Windows compiler support table.
 
 ### Windows ARM64 (PowerShell)
 
@@ -22,7 +40,7 @@ $course = ".\build\windows-arm64\course.exe"
 & $course --list-devices
 ```
 
-### Windows x64 (PowerShell)
+### Windows x64 with the Visual Studio 2022 generator (PowerShell)
 
 ```powershell
 git clone https://github.com/anirul/CUDA_SDL_Crash_Course.git
@@ -61,15 +79,15 @@ The CPU-only preset needs Ninja and a working C++ compiler. On Windows, run it f
 
 ## Update an existing checkout
 
-Pulling updates the source; rebuild before launching the app again. Close a running viewer first so Windows can replace the executable.
+Close a running viewer so Windows can replace the executable. From the developer shell used for the initial build, pull the new source and rebuild with the same preset. For the Windows x64 Ninja preset:
 
 ```powershell
 git pull --ff-only
-cmake --build --preset windows-release --parallel
-& ./build/windows/Release/course.exe --camera --mode painter
+cmake --build --preset windows-x64 --parallel
+& ./build/windows-x64/course.exe --camera --mode painter
 ```
 
-On Linux use the `linux-release` build preset and executable path instead.
+For Windows ARM64 use `windows-arm64`, for the Visual Studio 2022 generator use `windows-release`, and for Linux use `linux-release`, with the corresponding executable path above.
 
 ## Try it
 

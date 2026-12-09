@@ -3,6 +3,21 @@
   "cmakeMinimumRequired": {"major": 3, "minor": 24, "patch": 0},
   "configurePresets": [
     {
+      "name": "windows-x64",
+      "displayName": "Windows x64 - MSVC, CUDA and SDL3 (Ninja)",
+      "generator": "Ninja",
+      "architecture": {"value": "x64", "strategy": "external"},
+      "condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows"},
+      "binaryDir": "${sourceDir}/build/windows-x64",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER": "cl",
+        "CMAKE_CXX_COMPILER": "cl",
+        "CMAKE_CUDA_ARCHITECTURES": "native"
+      },
+      "vendor": {"jetbrains.com/clion": {"toolchain": "Visual Studio"}}
+    },
+    {
       "name": "windows-arm64",
       "displayName": "Windows ARM64 CUDA + SDL3",
       "generator": "Ninja",
@@ -19,12 +34,14 @@
     {"name": "cpu-only", "displayName": "CPU reference tests without CUDA or SDL", "generator": "Ninja", "binaryDir": "${sourceDir}/build/cpu-only", "cacheVariables": {"CMAKE_BUILD_TYPE": "Release", "COURSE_ENABLE_CUDA": "OFF", "COURSE_ENABLE_SDL": "OFF"}}
   ],
   "buildPresets": [
+    {"name": "windows-x64", "configurePreset": "windows-x64"},
     {"name": "windows-arm64", "configurePreset": "windows-arm64"},
     {"name": "windows-release", "configurePreset": "windows", "configuration": "Release"},
     {"name": "linux-release", "configurePreset": "linux-release"},
     {"name": "cpu-only", "configurePreset": "cpu-only"}
   ],
   "testPresets": [
+    {"name": "windows-x64", "configurePreset": "windows-x64", "output": {"outputOnFailure": true}},
     {"name": "windows-arm64", "configurePreset": "windows-arm64", "output": {"outputOnFailure": true}},
     {"name": "windows-release", "configurePreset": "windows", "configuration": "Release", "output": {"outputOnFailure": true}},
     {"name": "linux-release", "configurePreset": "linux-release", "output": {"outputOnFailure": true}},
