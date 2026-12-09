@@ -7,7 +7,7 @@ Three students work individually, compare observations together and use the inst
 | 1 | 09:30–10:15 | Deck 01: CPU/GPU, SIMT, memory, Lab 0 setup and addition | Device identified; all additions match |
 | 1 | 10:15–11:15 | Lab 1: Mandelbrot, 2D mapping, bounds and divergence | Validated odd-size image |
 | 1 | 11:15–12:30 | Deck 02 and Lab 2: webcam grayscale and blur | Live before/after view; known-value tests |
-| 1 | 13:30–14:30 | Lab 3: luminance histogram and atomic contention | All 256 bins match; counts reset every frame |
+| 1 | 13:30–14:30 | Lab 3: brightness and RGB histograms, atomic contention | All 256 bins in each of the four histograms match the CPU and reset every frame |
 | 1 | 14:30–15:30 | Profiling clinic: global vs partial histogram; transfers vs work | Repeated timings with one controlled change |
 | 1 | 15:30–16:30 | Lab 4: camera rays, sphere roots and normal visualization | First GPU ray-traced scene |
 | 2 | 09:30–10:30 | Lab 5: nearest hit, diffuse lighting and shadows | Correct occlusion, including blockers beyond the light |

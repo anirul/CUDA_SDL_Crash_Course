@@ -1,12 +1,15 @@
 #include "course/app.hpp"
 #include "course/navigation.hpp"
 #include <SDL3/SDL.h>
+#include <algorithm>
+#include <array>
 #include <cstring>
 #include <iomanip>
 #include <iostream>
 #include <memory>
 #include <sstream>
 #include <stdexcept>
+#include <string>
 
 namespace course {
 namespace {
@@ -26,6 +29,42 @@ using Surface = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
 SDL_FRect fitted(float x, float y, float w, float h, int iw, int ih) {
     auto r = fitted_image(x, y, w, h, iw, ih);
     return {r.x, r.y, r.w, r.h};
+}
+void draw_histograms(SDL_Renderer *renderer, const Histogram &histogram, float width,
+                     float top, float height) {
+    constexpr const char *labels[] = {"Brightness", "Red", "Green", "Blue"};
+    constexpr SDL_Color colors[] = {{234, 238, 243, 255}, {255, 111, 112, 255},
+                                    {107, 220, 143, 255}, {105, 170, 255, 255}};
+    const float gap = 10.0f;
+    const float panel_width = (width - 3 * gap) / 2;
+    const float panel_height = (height - gap) / 2;
+    for (int channel = 0; channel < histogram_channels; ++channel) {
+        const float x = gap + (channel % 2) * (panel_width + gap);
+        const float y = top + (channel / 2) * (panel_height + gap);
+        const SDL_FRect panel{x, y, panel_width, panel_height};
+        sdl_check(SDL_SetRenderDrawColor(renderer, 32, 40, 53, 255));
+        sdl_check(SDL_RenderFillRect(renderer, &panel));
+
+        const auto &bins = histogram[channel];
+        const auto peak = *std::max_element(bins.begin(), bins.end());
+        const auto color = colors[channel];
+        sdl_check(SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, 255));
+        const auto label = std::string(labels[channel]) + "   peak " + std::to_string(peak);
+        sdl_check(SDL_RenderDebugText(renderer, x + 6, y + 4, label.c_str()));
+        const int plot_width = static_cast<int>(panel_width) - 12;
+        const float plot_height = panel_height - 31;
+        std::array<SDL_FRect, histogram_bins> bars;
+        for (int bin = 0; bin < histogram_bins; ++bin) {
+            const float h = peak ? plot_height * bins[bin] / peak : 0;
+            const int left = bin * plot_width / histogram_bins;
+            const int right = (bin + 1) * plot_width / histogram_bins;
+            bars[bin] = {x + 6 + left, y + 16 + plot_height - h,
+                         static_cast<float>(right - left), h};
+        }
+        sdl_check(SDL_RenderFillRects(renderer, bars.data(), histogram_bins));
+        sdl_check(SDL_RenderDebugText(renderer, x + 6, y + panel_height - 11, "0"));
+        sdl_check(SDL_RenderDebugText(renderer, x + panel_width - 30, y + panel_height - 11, "255"));
+    }
 }
 } // namespace
 int run_viewer(Options o) {
@@ -252,7 +291,8 @@ int run_viewer(Options o) {
                                         texture_w * sizeof(Pixel)));
             bool paired =
                 o.mode == Mode::Grayscale || o.mode == Mode::Blur || o.mode == Mode::Painter;
-            float bottom = o.mode == Mode::Histogram ? 176.0f : 61.0f;
+            const float chart_height = std::clamp(wh * 0.32f, 148.0f, 240.0f);
+            float bottom = o.mode == Mode::Histogram ? chart_height + 61.0f : 61.0f;
             if (paired) {
                 auto l = fitted(10, 64, ww / 2.0f - 15, wh - 64 - bottom, texture_w, texture_h);
                 auto r = fitted(ww / 2.0f + 5, 64, ww / 2.0f - 15, wh - 64 - bottom, texture_w,
@@ -263,16 +303,9 @@ int run_viewer(Options o) {
                 auto rect = fitted(10, 64, ww - 20.0f, wh - 64 - bottom, texture_w, texture_h);
                 sdl_check(SDL_RenderTexture(renderer.get(), output_texture.get(), nullptr, &rect));
             }
-            if (o.mode == Mode::Histogram) {
-                unsigned int peak = *std::max_element(histogram.begin(), histogram.end());
-                sdl_check(SDL_SetRenderDrawColor(renderer.get(), 70, 210, 205, 255));
-                for (int i = 0; i < 256; ++i) {
-                    float h = peak ? 110.0f * histogram[i] / peak : 0;
-                    SDL_FRect bar{10 + i * (ww - 20.0f) / 256, wh - 54.0f - h, (ww - 20.0f) / 256,
-                                  h};
-                    sdl_check(SDL_RenderFillRect(renderer.get(), &bar));
-                }
-            }
+            if (o.mode == Mode::Histogram)
+                draw_histograms(renderer.get(), histogram, static_cast<float>(ww),
+                                wh - 53.0f - chart_height, chart_height);
             ++frames;
         }
         sdl_check(SDL_SetRenderDrawColor(renderer.get(), 235, 240, 245, 255));

@@ -59,7 +59,7 @@ Timing process_cpu(Mode mode, const Image &input, Image &out, Histogram &histogr
     out.resize(n);
     Scene scene = make_scene(p.spheres);
     auto start = milliseconds();
-    histogram.fill(0);
+    histogram = {};
     for (int y = 0; y < p.height; ++y)
         for (int x = 0; x < p.width; ++x) {
             int i = y * p.width + x;
@@ -80,7 +80,10 @@ Timing process_cpu(Mode mode, const Image &input, Image &out, Histogram &histogr
                 out[i] = painter_pixel(input.data(), x, y, p.width, p.height);
                 break;
             case Mode::Histogram:
-                ++histogram[luminance(input[i])];
+                ++histogram[brightness_channel][luminance(input[i])];
+                ++histogram[red_channel][input[i].r];
+                ++histogram[green_channel][input[i].g];
+                ++histogram[blue_channel][input[i].b];
                 out[i] = input[i];
                 break;
             }

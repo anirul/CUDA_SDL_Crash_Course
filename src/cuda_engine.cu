@@ -85,39 +85,46 @@ __global__ void image_kernel(Mode mode, const Pixel *input, Pixel *output, Param
         break;
     }
 }
-__global__ void histogram_global(const Pixel *input, unsigned int *bins, int n, bool student) {
-    for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += gridDim.x * blockDim.x) {
-        if (student)
-            student_histogram(input[i], bins);
-        else
-            atomicAdd(bins + luminance(input[i]), 1u);
-    }
+using DeviceHistogram = unsigned int[histogram_channels][histogram_bins];
+static_assert(sizeof(DeviceHistogram) == sizeof(Histogram), "Histogram layouts must match");
+
+__device__ void count_pixel(Pixel pixel, DeviceHistogram &bins, bool student) {
+    if (student)
+        student_histogram(pixel, bins[brightness_channel]);
+    else
+        atomicAdd(&bins[brightness_channel][luminance(pixel)], 1u);
+    atomicAdd(&bins[red_channel][pixel.r], 1u);
+    atomicAdd(&bins[green_channel][pixel.g], 1u);
+    atomicAdd(&bins[blue_channel][pixel.b], 1u);
 }
-__global__ void histogram_partial(const Pixel *input, unsigned int *partial, int n, bool student) {
-    __shared__ unsigned int bins[256];
-    bins[threadIdx.x] = 0;
-    __syncthreads();
-    for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += gridDim.x * blockDim.x) {
-        if (student)
-            student_histogram(input[i], bins);
-        else
-            atomicAdd(bins + luminance(input[i]), 1u);
-    }
-    __syncthreads();
-    partial[blockIdx.x * 256 + threadIdx.x] = bins[threadIdx.x];
+__global__ void histogram_global(const Pixel *input, DeviceHistogram *out, int n, bool student) {
+    for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += gridDim.x * blockDim.x)
+        count_pixel(input[i], *out, student);
 }
-__global__ void reduce_histogram(const unsigned int *partial, unsigned int *out, int blocks) {
-    int bin = threadIdx.x;
+__global__ void histogram_partial(const Pixel *input, DeviceHistogram *partial, int n, bool student) {
+    __shared__ DeviceHistogram bins;
+    const int bin = threadIdx.x;
+    for (int channel = 0; channel < histogram_channels; ++channel)
+        bins[channel][bin] = 0;
+    __syncthreads();
+    for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += gridDim.x * blockDim.x)
+        count_pixel(input[i], bins, student);
+    __syncthreads();
+    for (int channel = 0; channel < histogram_channels; ++channel)
+        partial[blockIdx.x][channel][bin] = bins[channel][bin];
+}
+__global__ void reduce_histogram(const DeviceHistogram *partial, DeviceHistogram *out, int blocks) {
+    const int channel = blockIdx.x, bin = threadIdx.x;
     unsigned int sum = 0;
     for (int b = 0; b < blocks; ++b)
-        sum += partial[b * 256 + bin];
-    out[bin] = sum;
+        sum += partial[b][channel][bin];
+    (*out)[channel][bin] = sum;
 }
 } // namespace
 struct CudaEngine::Impl {
     int device;
     Buffer<Pixel> input, output;
-    Buffer<unsigned int> bins, partial;
+    Buffer<DeviceHistogram> bins, partial;
     Buffer<float> a, b, c;
     Events events;
     explicit Impl(int d) : device(d) {}
@@ -166,9 +173,12 @@ Timing CudaEngine::process(Mode mode, const Image &input, Image &output, Histogr
     output.resize(n);
     d.input.reserve(n);
     d.output.reserve(n);
-    d.bins.reserve(256);
-    int blocks = std::min((n + 255) / 256, 256);
-    d.partial.reserve(blocks * 256);
+    int blocks = std::min((n + histogram_bins - 1) / histogram_bins, 256);
+    if (mode == Mode::Histogram) {
+        d.bins.reserve(1);
+        if (p.partial_histogram)
+            d.partial.reserve(blocks);
+    }
     Scene scene = make_scene(p.spheres);
     // Allocation/setup excluded; buffers persist between frames.
     double total_start = milliseconds();
@@ -178,25 +188,26 @@ Timing CudaEngine::process(Mode mode, const Image &input, Image &output, Histogr
     d.events.begin();
     if (mode == Mode::Histogram) {
         if (p.partial_histogram) {
-            histogram_partial<<<blocks, 256>>>(d.input.data, d.partial.data, n, p.student);
+            histogram_partial<<<blocks, histogram_bins>>>(d.input.data, d.partial.data, n, p.student);
             CUDA_CHECK(cudaGetLastError());
-            reduce_histogram<<<1, 256>>>(d.partial.data, d.bins.data, blocks);
+            reduce_histogram<<<histogram_channels, histogram_bins>>>(d.partial.data, d.bins.data, blocks);
         } else {
-            CUDA_CHECK(cudaMemset(d.bins.data, 0, 256 * sizeof(unsigned int)));
-            histogram_global<<<blocks, 256>>>(d.input.data, d.bins.data, n, p.student);
+            CUDA_CHECK(cudaMemset(d.bins.data, 0, sizeof(DeviceHistogram)));
+            histogram_global<<<blocks, histogram_bins>>>(d.input.data, d.bins.data, n, p.student);
         }
     } else
         image_kernel<<<dim3((p.width + 15) / 16, (p.height + 15) / 16), dim3(16, 16)>>>(
             mode, d.input.data, d.output.data, p, scene);
     double kernel = d.events.end();
-    histogram.fill(0);
     if (mode == Mode::Histogram) {
-        CUDA_CHECK(cudaMemcpy(histogram.data(), d.bins.data, 256 * sizeof(unsigned int),
+        CUDA_CHECK(cudaMemcpy(histogram.data(), d.bins.data, sizeof(DeviceHistogram),
                               cudaMemcpyDeviceToHost));
         output = input;
-    } else
+    } else {
+        histogram = {};
         CUDA_CHECK(
             cudaMemcpy(output.data(), d.output.data, n * sizeof(Pixel), cudaMemcpyDeviceToHost));
+    }
     return {kernel, milliseconds() - total_start};
 }
 Timing CudaEngine::add(const std::vector<float> &a, const std::vector<float> &b,

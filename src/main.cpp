@@ -213,9 +213,11 @@ bool verify_result(Mode mode, const Image &input, const Image &output, const His
     std::cout << (pass ? "PASS" : "FAIL")
               << ": CPU comparison, max channel error=" << comparison.max_error
               << ", pixels beyond tolerance=" << comparison.different_pixels;
-    if (mode == Mode::Histogram)
-        std::cout << ", count=" << std::accumulate(histogram.begin(), histogram.end(), 0ull)
-                  << ", bins " << (expected == histogram ? "match" : "differ");
+    if (mode == Mode::Histogram) {
+        const auto &brightness = histogram[brightness_channel];
+        std::cout << ", count=" << std::accumulate(brightness.begin(), brightness.end(), 0ull)
+                  << ", brightness/R/G/B bins " << (expected == histogram ? "match" : "differ");
+    }
     std::cout << '\n';
     return pass;
 }

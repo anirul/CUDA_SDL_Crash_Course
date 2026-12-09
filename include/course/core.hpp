@@ -16,7 +16,12 @@ struct Pixel {
 };
 static_assert(sizeof(Pixel) == 4, "RGBA pixels must occupy four bytes");
 using Image = std::vector<Pixel>;
-using Histogram = std::array<unsigned int, 256>;
+enum HistogramChannel {
+    brightness_channel, red_channel, green_channel, blue_channel, histogram_channels
+};
+constexpr int histogram_bins = 256;
+using ChannelBins = std::array<unsigned int, histogram_bins>;
+using Histogram = std::array<ChannelBins, histogram_channels>;
 enum class Mode { Mandelbrot, Grayscale, Blur, Painter, Histogram, Raytracer };
 enum class Stage { Normals, Lighting, Shadows, Reflections };
 struct Params {

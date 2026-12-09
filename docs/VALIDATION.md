@@ -22,8 +22,8 @@ Release, five warm-ups, 30 trials, generated input. Other desktop applications w
 | CUDA addition | 1,048,579 floats | 0.071 ms | 2.389 ms |
 | CUDA Mandelbrot | 640×360, 128 iterations | 0.058 ms | 0.286 ms |
 | CUDA blur | 640×360, 3×3 | 0.050 ms | 0.460 ms |
-| CUDA histogram, global | 640×360 | 0.102 ms | 0.329 ms |
-| CUDA histogram, partial | 640×360 | 0.050 ms | 0.299 ms |
+| CUDA histogram, global (brightness only) | 640×360 | 0.102 ms | 0.329 ms |
+| CUDA histogram, partial (brightness only) | 640×360 | 0.050 ms | 0.299 ms |
 | CUDA ray tracer | 640×360, 4 spheres, 2 reflection bounces | 0.600 ms | 0.835 ms |
 | CUDA ray tracer | 1280×720, 16 spheres, 2 reflection bounces | 8.604 ms | 9.309 ms |
 

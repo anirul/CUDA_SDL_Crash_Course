@@ -41,7 +41,7 @@ __device__ inline Pixel student_painter(const Pixel *in, int x, int y, int w, in
     return {255, 0, 255, 255};
 }
 __device__ inline void student_histogram(Pixel p, unsigned int *bins) {
-    // LAB 3: choose the luminance bin, then increment it safely with atomicAdd.
+    // LAB 3: increment the brightness bin with atomicAdd. The wrapper counts RGB.
     (void)p;
     (void)bins;
 }

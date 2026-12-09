@@ -237,7 +237,21 @@ void cpu_tests() {
     p.height = 1;
     Image constant(257, Pixel{255, 255, 255, 255});
     process_cpu(Mode::Histogram, constant, out, h, p);
-    require(h[255] == 257 && std::accumulate(h.begin(), h.end(), 0u) == 257, "white histogram");
+    for (const auto &bins : h)
+        require(bins[255] == 257 && std::accumulate(bins.begin(), bins.end(), 0u) == 257,
+                "white histogram in every channel");
+    p.width = 4;
+    const Image swatches{{255, 0, 0, 255}, {255, 0, 0, 0}, {0, 0, 255, 255}, {255, 255, 255, 255}};
+    process_cpu(Mode::Histogram, swatches, out, h, p);
+    Histogram expected{};
+    expected[red_channel][0] = 1;
+    expected[red_channel][255] = 3;
+    expected[green_channel][0] = 3;
+    expected[green_channel][255] = 1;
+    expected[blue_channel][0] = expected[blue_channel][255] = 2;
+    expected[brightness_channel][29] = expected[brightness_channel][255] = 1;
+    expected[brightness_channel][77] = 2;
+    require(h == expected, "RGB and weighted brightness bins for four known pixels");
     Sphere sphere{{0, 0, 5}, 1, {1, 0, 0}, 0};
     float t = 0;
     require(intersect({{0, 0, 0}, {0, 0, 1}}, sphere, .001f, 100, t) && near(t, 4),
@@ -314,7 +328,7 @@ void gpu_tests() {
                               << '\n';
                 require(comparison.different_pixels == 0, "CUDA/CPU image comparison");
                 if (mode == Mode::Histogram)
-                    require(h == e, "all 256 histogram bins");
+                    require(h == e, "all 256 bins in each of four channels");
             }
         }
         for (int value : {0, 255, 83})
@@ -326,9 +340,10 @@ void gpu_tests() {
                 Image out;
                 Histogram h{};
                 gpu.process(Mode::Histogram, input, out, h, p);
-                require(h[value] == input.size() &&
-                            std::accumulate(h.begin(), h.end(), 0ull) == input.size(),
-                        "histogram contention and reset");
+                for (const auto &bins : h)
+                    require(bins[value] == input.size() &&
+                                std::accumulate(bins.begin(), bins.end(), 0ull) == input.size(),
+                            "histogram contention and reset in every channel");
             }
         unsigned int seed = 1234;
         for (auto &pixel : input) {

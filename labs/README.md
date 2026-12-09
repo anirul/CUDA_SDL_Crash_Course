@@ -47,7 +47,9 @@ Implement `student_painter` as an optional extension, then run `& $course --head
 
 ## Lab 3 — Histogram and contention (60 minutes)
 
-Implement `student_histogram`: select the luminance bin and increment it with `atomicAdd`. This function is used by both supplied histogram launch variants.
+Press **5** to see four histograms of the same frame. Red, green and blue count the raw channel values. Brightness counts the weighted grayscale value. A pure red pixel contributes once at red 255, green 0, blue 0 and brightness 77. Each panel labels its own peak count.
+
+Implement `student_histogram`: select the brightness bin and increment it with `atomicAdd`. Both CUDA methods call this function and supply the three RGB counts separately.
 
 ```powershell
 & $course --headless --mode histogram --student --verify --histogram global
@@ -57,7 +59,7 @@ Implement `student_histogram`: select the luminance bin and increment it with `a
 & $course --benchmark --mode histogram --student --histogram partial --csv partial.csv
 ```
 
-Read both wrappers. The partial version clears 256 shared bins, synchronizes, accumulates, synchronizes, writes one histogram per block, then reduces those histograms. Explain each barrier. Compare **every bin**, not just the sum. The sum must equal width×height; repeat frames to detect a missing reset. Check all-black, all-white and varied images.
+Read both wrappers. The partial method clears four sets of 256 counters in each block, synchronizes, counts pixels, synchronizes again and writes its partial results. A second kernel adds the per-block results for each channel and bin. Explain each barrier. Compare all 1,024 counts with the CPU. Each histogram must sum to width × height. Repeat frames to check the reset and try red, blue and white pixels to distinguish the channels.
 
 Checkpoint: explain why a single-bin image stresses atomics differently from a varied image. Optional: compute a luminance percentile and apply exposure in a second image pass. Auto-exposure is an extension; the supplied histogram view does not alter brightness.
 
