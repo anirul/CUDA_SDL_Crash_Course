@@ -131,6 +131,8 @@ int run_viewer(Options o) {
     };
     double opened = milliseconds(), frame_ms = 0, previous_input = opened;
     Timing timing{};
+    std::cout << "Starting " << mode_name(o.mode)
+              << (o.camera ? " with webcam input\n" : " with generated input\n");
     std::cout << "Viewer: 1 Mandelbrot, 2 gray, 3 blur, 4 painter, 5 histogram, 6 rays\n"
                  "Controls: C CPU/CUDA, Space freeze, H histogram, N ray stage, "
                  "wheel or +/- zoom at pointer, left-drag ray look, arrows/WASD camera, Esc exit\n";

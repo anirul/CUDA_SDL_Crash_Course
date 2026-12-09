@@ -17,6 +17,8 @@ Both IDEs can build the root `CMakeLists.txt` with the **windows-x64** Ninja pre
 - **CLion 2025.3 or newer.** Open the repository root. In **Settings → Build, Execution, Deployment → Toolchains**, add a **Visual Studio** toolchain named `Visual Studio`, select the 2026 installation and the **amd64** architecture. Under **CMake**, enable the imported `windows-x64` profile. Select it in the toolbar, then build and run the `course` target. [CLion's VS 2026 support](https://blog.jetbrains.com/clion/2025/12/2025-3-release/) · [Enabling a preset in CLion](https://www.jetbrains.com/help/clion/cmake-presets.html#enable-a-presets-profile)
 - **Visual Studio 2026.** Choose **File → Open → Folder**, open the repository root, select `windows-x64` in the configuration dropdown and choose `course.exe` as the startup item. [Using CMake presets in Visual Studio](https://learn.microsoft.com/en-us/cpp/build/cmake-presets-vs)
 
+To run the live webcam from the IDE, pass `--camera` to the `course` executable. In CLion, set **Program arguments** in **Run → Edit Configurations**. In Visual Studio, set `"args": ["--camera"]` in the target's `launch.vs.json` configuration. The viewer opens in grayscale. Press **3** for blur, **4** for painter or **5** for the live RGB and brightness histograms.
+
 From an **x64 Native Tools Command Prompt for VS 2026**, the same build takes these commands:
 
 ```cmd
@@ -24,6 +26,7 @@ cmake --preset windows-x64
 cmake --build --preset windows-x64 --parallel
 ctest --preset windows-x64
 .\build\windows-x64\course.exe --list-devices
+.\build\windows-x64\course.exe --camera
 ```
 
 In PowerShell set `$course = './build/windows-x64/course.exe'` for the lab commands below. If `nvcc` rejects the host compiler, run `nvcc --version` and `cl` in the developer prompt to see which toolkit and compiler are active. For a lab fixed to an older toolkit, select a toolset listed in that toolkit's Windows compiler support table.
@@ -38,6 +41,7 @@ cmake --build --preset windows-arm64
 ctest --preset windows-arm64
 $course = ".\build\windows-arm64\course.exe"
 & $course --list-devices
+& $course --camera
 ```
 
 ### Windows x64 with the Visual Studio 2022 generator (PowerShell)

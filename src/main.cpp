@@ -16,6 +16,7 @@ int integer(const std::string &text) {
 }
 Options parse(int argc, char **argv) {
     Options o;
+    bool mode_selected = false;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         auto value = [&]() {
@@ -25,6 +26,7 @@ Options parse(int argc, char **argv) {
         };
         if (a == "--mode") {
             auto m = value();
+            mode_selected = true;
             o.baseline = false;
             if (m == "baseline")
                 o.baseline = true;
@@ -107,6 +109,8 @@ Options parse(int argc, char **argv) {
         else
             throw std::invalid_argument("Unknown argument: " + a + " (use --help)");
     }
+    if (o.camera && !mode_selected)
+        o.mode = Mode::Grayscale;
     validate_params(o.params);
     if (o.frames < 0 || o.runs < 1 || o.runs > 10000 || o.warmup < 0 || o.warmup > 1000 ||
         o.size < 1 || o.size > 100000000 || o.device < 0 || o.camera_index < 0)
@@ -227,6 +231,7 @@ int run(int argc, char **argv) {
             << "CUDA SDL Crash Course\n"
                "--mode baseline|mandelbrot|grayscale|blur|painter|histogram|raytracer\n"
                "--backend cuda|cpu --device N --headless --camera --camera-index N\n"
+               "  --camera starts in live grayscale unless you select a mode.\n"
                "--width N --height N --iterations N --size N --spheres N --bounces N\n"
                "--stage normals|lighting|shadows|reflections --histogram global|partial\n"
                "--verify --benchmark --runs 30 --warmup 5 --csv results.csv --output image.ppm\n"
